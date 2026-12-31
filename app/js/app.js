@@ -4,6 +4,7 @@
   var ACCOUNT_KEY = 'account';
   var LANGUAGE_KEY = 'language';
   var THEME_KEY = 'theme';
+  var CLOCK_KEY = 'clock';
   var CLOCK_MS = 5000;
   var EXIT_WINDOW_MS = 2500;
   var LOCK_TICK_SECONDS = 10;
@@ -30,6 +31,7 @@
   var exitArmed = false;
   var hiddenAt = 0;
   var light = load(THEME_KEY) === 'light';
+  var twelveHours = load(CLOCK_KEY) === '12';
 
   var app = {
     t: i18n.t,
@@ -77,6 +79,13 @@
       light = !light;
       save(THEME_KEY, light ? 'light' : 'dark');
       applyTheme();
+      screens.settings.translate();
+    },
+    clockText: clockText,
+    switchClock: function () {
+      twelveHours = !twelveHours;
+      save(CLOCK_KEY, twelveHours ? '12' : '24');
+      showClock();
       screens.settings.translate();
     },
     lockNow: function () {
@@ -134,6 +143,12 @@
     lockIfNeeded();
   }
 
+  function clockText() {
+    return Clock.formatClock(new Date(), twelveHours, i18n.t('am'), i18n.t('pm'));
+  }
+
+  function showClock() { Ui.showClock(clockText()); }
+
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
   }
@@ -142,6 +157,7 @@
     document.documentElement.lang = i18n.language();
     document.documentElement.dir = i18n.isRtl() ? 'rtl' : 'ltr';
     Ui.each('[data-text]', function (element) { element.textContent = i18n.t(element.getAttribute('data-text')); });
+    showClock();
     if (screens[current] && screens[current].translate) screens[current].translate();
   }
 
@@ -208,8 +224,7 @@
   Object.keys(Screens).forEach(function (name) { screens[name] = Screens[name](app); });
   Ui.each('[data-icon]', function (element) { element.innerHTML = Ui.icon(element.getAttribute('data-icon')); });
   applyLanguage();
-  Ui.showClock();
-  setInterval(Ui.showClock, CLOCK_MS);
+  setInterval(showClock, CLOCK_MS);
   setInterval(countTime, LOCK_TICK_SECONDS * 1000);
 
   var saved = load(ACCOUNT_KEY) || (window.DEFAULT_ACCOUNT && Xtream.normalizeAccount(window.DEFAULT_ACCOUNT));

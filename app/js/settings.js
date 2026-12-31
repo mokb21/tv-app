@@ -8,6 +8,7 @@
     var options = [
       { label: 'language', value: function () { return app.t('languageName'); }, run: app.switchLanguage },
       { label: 'theme', value: function () { return app.t(app.isLight() ? 'themeLight' : 'themeDark'); }, run: app.switchTheme },
+      { label: 'clock', value: app.clockText, run: app.switchClock },
       { label: 'childLock', value: function () { return app.t(app.lock.asksAtStart() || app.lock.minutes() ? 'on' : 'off'); }, run: openLock },
       {
         label: 'changeAccount',

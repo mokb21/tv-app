@@ -1,7 +1,7 @@
 # Live TV
 
 A small player for Samsung TVs (2018 and later) with channels, movies, series and radio. It signs in to an Xtream-type IPTV account.
-The app is in English and Arabic; it starts in the TV's language, and Settings has a switch. Settings also has a dark and a light theme, and a child lock: a PIN to open the app and a time limit.
+The app is in English and Arabic; it starts in the TV's language, and Settings has a switch. Settings also has a dark and a light theme, a 24-hour or 12-hour clock, and a child lock: a PIN to open the app and a time limit.
 
 ## Try it on the Mac
 

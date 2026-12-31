@@ -92,11 +92,8 @@
     later('toast', function () { $('toast').classList.remove('visible'); }, TOAST_MS);
   }
 
-  function showClock() {
-    var now = new Date();
-    each('[data-clock]', function (element) {
-      element.textContent = now.getHours() + ':' + ('0' + now.getMinutes()).slice(-2);
-    });
+  function showClock(text) {
+    each('[data-clock]', function (element) { element.textContent = text; });
   }
 
   root.Ui = {
