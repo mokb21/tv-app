@@ -21,7 +21,7 @@ if (!existsSync(join(media, 'movie.mp4'))) {
 
 const channel = (id, name) => ({ stream_id: id, name, stream_icon: id % 5 === 0 ? '' : `http://localhost:${port}/logo/${id}.svg` });
 const streams = {
-  1: [channel(1, 'Test News'), channel(2, 'قناة الاختبار'), channel(404, 'Broken channel'), channel(4, 'Test Sport'), channel(5, 'Without a logo'),
+  1: [{ ...channel(1, 'Test News'), epg_channel_id: 'news' }, channel(2, 'قناة الاختبار'), channel(404, 'Broken channel'), channel(4, 'Test Sport'), channel(5, 'Without a logo'),
     ...['Nature HD', 'أفلام الاختبار', 'Kids Test', 'Music Test', 'A channel with a very long name that does not fit on one line of the list, even on a wide TV', 'Drama Test', 'Documentary Test'].map((name, i) => channel(11 + i, name))],
   2: Array.from({ length: 5000 }, (_, i) => channel(1000 + i, `Channel ${i + 1}`)),
   3: [],
@@ -36,13 +36,15 @@ const movies = Array.from({ length: 48 }, (_, i) => ({ stream_id: 503 + i, name:
 const series = Array.from({ length: 12 }, (_, i) => ({ series_id: 701 + i, name: i ? `Series ${i + 1}` : 'Test Stories', cover: poster(701 + i) }));
 const plot = 'A made-up story used to test this screen. Two friends find an old television that only shows tomorrow, and they have one night to decide what to do about it.';
 const episodes = Object.fromEntries([1, 2, 3].map((season) => [season, Array.from({ length: 12 - season * 2 }, (_, i) => ({ id: String(season * 100 + i + 1), season, episode_num: i + 1, title: `Test part ${i + 1}`, container_extension: 'mp4' }))]));
+const programme = (title, from, to) => ({ title: Buffer.from(title).toString('base64'), start_timestamp: String(Math.floor(Date.now() / 1000) + from * 60), stop_timestamp: String(Math.floor(Date.now() / 1000) + to * 60) });
 const extra = {
+  get_short_epg: (query) => ({ epg_listings: query.get('stream_id') === '1' ? [programme('Evening news', -20, 10), programme('فيلم السهرة', 10, 120)] : [] }),
   get_vod_categories: () => [{ category_id: '10', category_name: 'Drama' }, { category_id: '11', category_name: 'أفلام عربية' }],
   get_vod_streams: (query) => (query.get('category_id') === '11' ? movies.slice(0, 3) : movies),
-  get_vod_info: () => ({ info: { plot, genre: 'Drama', releasedate: '2024-03-01', duration: '00:02:00', rating: '7.8' }, movie_data: { container_extension: 'mp4' } }),
+  get_vod_info: () => ({ info: { plot, genre: 'Drama', releasedate: '2024-03-01', duration: '00:02:00', rating: '7.8' }, movie_data: { name: 'Old movie', container_extension: 'mp4' } }),
   get_series_categories: () => [{ category_id: '20', category_name: 'Drama' }],
   get_series: () => series,
-  get_series_info: () => ({ info: { plot, genre: 'Mystery', releaseDate: '2023-09-12', rating: '8.1' }, episodes }),
+  get_series_info: () => ({ info: { plot, name: 'Test Stories', genre: 'Mystery', releaseDate: '2023-09-12', rating: '8.1' }, episodes }),
 };
 
 function api(query) {
@@ -50,7 +52,7 @@ function api(query) {
   if (query.get('action') === 'get_live_categories') return categories;
   if (query.get('action') === 'get_live_streams') return query.has('category_id') ? (streams[query.get('category_id')] ?? []) : Object.entries(streams).flatMap(([category_id, list]) => list.map((item) => ({ ...item, category_id })));
   if (extra[query.get('action')]) return extra[query.get('action')](query);
-  return { user_info: { auth: 1, status: 'Active', exp_date: String(Math.floor(Date.now() / 1000) + 45 * 86400 - 3600), allowed_output_formats: ['m3u8', 'ts'] } };
+  return { user_info: { auth: 1, status: 'Active', exp_date: String(Math.floor(Date.now() / 1000) + (process.env.DAYS_LEFT ?? 45) * 86400 - 3600), allowed_output_formats: ['m3u8', 'ts'] } };
 }
 
 function sendFile(response, base, path) {

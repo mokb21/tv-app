@@ -84,3 +84,10 @@ test('login gives the end date of the account', async () => {
   const endsAt = async (exp_date) => (await createClient(account, async () => ({ user_info: { auth: 1, status: 'Active', exp_date } })).login()).endsAt;
   assert.deepEqual([await endsAt('1800000000'), await endsAt(1800000000), await endsAt(null), await endsAt(undefined), await endsAt('')], [1800000000000, 1800000000000, null, undefined, undefined]);
 });
+
+test('reads programme names in any language from the guide', async () => {
+  const title = Buffer.from('نشرة الأخبار').toString('base64');
+  const client = createClient(account, async () => ({ epg_listings: [{ title, start_timestamp: '100', stop_timestamp: '200' }, { title: '', start_timestamp: '200', stop_timestamp: '300' }] }));
+  assert.deepEqual(await client.guide({ id: '1' }), [{ title: 'نشرة الأخبار', start: 100000, end: 200000 }]);
+  assert.deepEqual(await createClient(account, async () => ({ user_info: {} })).guide({ id: '1' }), []);
+});

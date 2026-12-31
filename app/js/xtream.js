@@ -74,9 +74,14 @@
         number: index + 1,
         name: item.name || '—',
         logo: item.stream_icon || item.cover || '',
-        extension: item.container_extension
+        extension: item.container_extension,
+        hasGuide: !!item.epg_channel_id
       };
     };
+  }
+
+  function decodeText(text) {
+    try { return decodeURIComponent(escape(atob(text))); } catch (e) { return text || ''; }
   }
 
   function toCategory(item) {
@@ -104,6 +109,7 @@
   function details(info, item) {
     info = info || {};
     return {
+      name: info.name,
       image: info.movie_image || info.cover || item.logo,
       plot: info.plot || info.description || '',
       facts: [String(info.releasedate || info.releaseDate || '').slice(0, 4), info.genre, info.duration, Number(info.rating) ? '★ ' + info.rating : '']
@@ -186,9 +192,17 @@
           return toArray(data).map(toItem(type));
         });
       },
+      guide: function (channel) {
+        return request(api + '&action=get_short_epg&limit=4&stream_id=' + channel.id).then(function (data) {
+          return toArray(data && data.epg_listings).map(function (programme) {
+            return { title: decodeText(programme.title), start: Number(programme.start_timestamp) * 1000, end: Number(programme.stop_timestamp) * 1000 };
+          }).filter(function (programme) { return programme.title && programme.start && programme.end; });
+        });
+      },
       movie: function (item) {
         return request(api + '&action=get_vod_info&vod_id=' + item.id).then(function (data) {
           var movie = details(data && data.info, item);
+          movie.name = (data && data.movie_data && data.movie_data.name) || movie.name;
           movie.extension = (data && data.movie_data && data.movie_data.container_extension) || item.extension || 'mp4';
           return movie;
         });

@@ -24,12 +24,12 @@
       count: function () { return items.length; },
       items: function () {
         return items.map(function (item, index) {
-          return { id: item.id, number: index + 1, name: item.name, logo: item.logo, extension: item.extension };
+          return { id: item.id, number: index + 1, name: item.name, logo: item.logo, extension: item.extension, hasGuide: item.hasGuide };
         });
       },
       toggle: function (channel) {
         var index = indexOf(channel.id);
-        if (index === -1) items.push({ id: channel.id, name: channel.name, logo: channel.logo, extension: channel.extension });
+        if (index === -1) items.push({ id: channel.id, name: channel.name, logo: channel.logo, extension: channel.extension, hasGuide: channel.hasGuide });
         else items.splice(index, 1);
         storage.setItem(key, JSON.stringify(items));
         return index === -1;

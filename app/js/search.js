@@ -24,7 +24,7 @@
           (name.indexOf(text) === 0 ? first : others).push(items[index]);
         });
         return first.concat(others).map(function (item, index) {
-          return { id: item.id, number: index + 1, name: item.name, logo: item.logo, extension: item.extension };
+          return { id: item.id, number: index + 1, name: item.name, logo: item.logo, extension: item.extension, hasGuide: item.hasGuide };
         });
       }
     };
