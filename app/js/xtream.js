@@ -47,6 +47,12 @@
     });
   }
 
+  // Seconds since 1970. null means the account never ends, undefined that the provider does not say.
+  function readEndDate(value) {
+    if (value === null) return null;
+    return Number(value) > 0 ? Number(value) * 1000 : undefined;
+  }
+
   function toArray(data) {
     if (Array.isArray(data)) return data;
     if (!data || typeof data !== 'object') return [];
@@ -157,6 +163,7 @@
           var allowed = toArray(info.allowed_output_formats);
           var usable = ['m3u8', 'ts'].filter(function (format) { return allowed.indexOf(format) !== -1; });
           if (usable.length) formats = usable;
+          return { endsAt: readEndDate(info.exp_date) };
         });
       },
       categories: function (type) {
@@ -201,7 +208,7 @@
     };
   }
 
-  var exported = { normalizeAccount: normalizeAccount, createClient: createClient };
+  var exported = { normalizeAccount: normalizeAccount, createClient: createClient, requestJson: requestJson };
   if (typeof module !== 'undefined') module.exports = exported;
   else root.Xtream = exported;
 })(this);

@@ -154,7 +154,7 @@
         showSearch();
       }
       setColumn('categories');
-      $('search-box').className = 'visible';
+      $('search-box').classList.add('visible');
       $('search-input').value = query;
       $('search-input').focus();
     }
@@ -293,7 +293,7 @@
         indexes = {};
       },
       stopEditing: function (input, finished) {
-        $('search-box').className = '';
+        $('search-box').classList.remove('visible');
         if (!finished) return;
         query = input.value.trim();
         clearItems();

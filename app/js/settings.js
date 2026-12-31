@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var VISIBLE_ROWS = 6;
+  var VISIBLE_ROWS = 8;
   var TIMER_MINUTES = [0, 30, 60, 90, 120];
 
   Screens.settings = function (app) {
@@ -9,7 +9,9 @@
       { label: 'language', value: function () { return app.t('languageName'); }, run: app.switchLanguage },
       { label: 'theme', value: function () { return app.t(app.isLight() ? 'themeLight' : 'themeDark'); }, run: app.switchTheme },
       { label: 'clock', value: app.clockText, run: app.switchClock },
+      { label: 'weather', value: function () { return app.city ? app.city.name : app.t('off'); }, run: openWeather },
       { label: 'childLock', value: function () { return app.t(app.lock.asksAtStart() || app.lock.minutes() ? 'on' : 'off'); }, run: openLock },
+      { label: 'subscription', value: subscriptionText, run: refreshSubscription },
       {
         label: 'changeAccount',
         value: function () { return app.account.username; },
@@ -40,33 +42,94 @@
         run: function () { app.open('pin', { create: true, done: openLockPage }); }
       }
     ];
-    var onLockPage = false;
+    var page = '';
+    var request = 0;
     var list = List.createList(Ui.$('settings-list'), VISIBLE_ROWS, function (row, option) {
-      Ui.name(row, app.t(option.label));
+      Ui.name(row, option.label ? app.t(option.label) : option.text);
       Ui.child(row, 'value', option.value()).dir = 'auto';
     });
+
+    function subscriptionText() {
+      var endsAt = app.subscription.endsAt;
+      if (endsAt === undefined) return app.t('endUnknown');
+      if (endsAt === null) return app.t('endNever');
+      var days = Clock.daysLeft(endsAt, Date.now());
+      return (days ? app.t('daysLeft', { count: days }) : app.t('ended')) + '  ·  ' + Clock.formatDate(new Date(endsAt));
+    }
+
+    function refreshSubscription() {
+      app.client.login().then(function (subscription) {
+        app.subscription = subscription;
+        list.render();
+        Ui.toast(app.t('updated'));
+      }).catch(function (error) { Ui.toast(app.errorText(error)); });
+    }
 
     function openLock() {
       app.open('pin', { create: !app.lock.hasPin(), done: openLockPage });
     }
 
-    function openLockPage() { app.open('settings', { lock: true }); }
+    function openLockPage() { app.open('settings', { page: 'childLock' }); }
 
-    function showPage(lock) {
-      onLockPage = lock;
-      Ui.$('settings-title').textContent = app.t(lock ? 'childLock' : 'settings');
-      list.setItems(lock ? lockOptions : options);
+    function openWeather() {
+      if (!app.city) return askCity();
+      showPage('weather', [
+        { label: 'changeCity', value: function () { return app.city.name; }, run: askCity },
+        { label: 'turnOff', value: function () { return ''; }, run: function () { chooseCity(null); } }
+      ]);
+    }
+
+    function askCity() {
+      Ui.$('city-box').classList.add('visible');
+      Ui.$('city-input').value = '';
+      Ui.$('city-input').focus();
+    }
+
+    function findCity(name) {
+      var current = ++request;
+      Ui.toast(app.t('loading'));
+      app.findCities(name).then(function (cities) {
+        if (current !== request) return;
+        if (!cities.length) return Ui.toast(app.t('cityNotFound'));
+        showPage('weather', cities.map(function (city) {
+          return { text: city.name, value: function () { return city.place; }, run: function () { chooseCity(city); } };
+        }));
+      }).catch(function (error) {
+        if (current === request) Ui.toast(app.errorText(error));
+      });
+    }
+
+    function chooseCity(city) {
+      app.setCity(city);
+      showPage('');
+    }
+
+    function showPage(name, rows) {
+      request++;
+      page = name;
+      Ui.$('settings-title').textContent = app.t(page || 'settings');
+      list.setItems(rows || (page === 'childLock' ? lockOptions : options));
       list.setActive(true);
     }
 
+    function leave() {
+      request++;
+      if (page) showPage('');
+      else app.open('home');
+    }
+
     return {
-      show: function (next) { showPage(!!(next && next.lock)); },
+      show: function (next) { showPage((next && next.page) || ''); },
+      stopEditing: function (input, finished) {
+        Ui.$('city-box').classList.remove('visible');
+        if (finished && input.value.trim()) findCity(input.value.trim());
+      },
       translate: list.render,
       key: function (key) {
         if (key === 'up') list.move(-1);
         if (key === 'down') list.move(1);
         if (key === 'ok') list.current().run();
-        if (key === 'back') onLockPage ? showPage(false) : app.open('home');
+        if (key === 'back') leave();
       }
     };
   };

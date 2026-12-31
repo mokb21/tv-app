@@ -5,6 +5,9 @@
   var LANGUAGE_KEY = 'language';
   var THEME_KEY = 'theme';
   var CLOCK_KEY = 'clock';
+  var CITY_KEY = 'city';
+  var WEATHER_MS = 15 * 60 * 1000;
+  var WEATHER_TOO_OLD_MS = 2 * 60 * 60 * 1000;
   var CLOCK_MS = 5000;
   var EXIT_WINDOW_MS = 2500;
   var LOCK_TICK_SECONDS = 10;
@@ -30,6 +33,8 @@
   var current = 'loading';
   var exitArmed = false;
   var hiddenAt = 0;
+  var weatherService = Weather.createWeather(Xtream.requestJson);
+  var weather = null;
   var light = load(THEME_KEY) === 'light';
   var twelveHours = load(CLOCK_KEY) === '12';
 
@@ -39,6 +44,7 @@
     save: save,
     account: null,
     client: null,
+    subscription: {},
     favourites: {},
     lock: Lock.createLock(localStorage),
     progress: null,
@@ -80,6 +86,15 @@
       save(THEME_KEY, light ? 'light' : 'dark');
       applyTheme();
       screens.settings.translate();
+    },
+    city: load(CITY_KEY),
+    findCities: function (name) { return weatherService.cities(name, i18n.language()); },
+    setCity: function (city) {
+      app.city = city;
+      save(CITY_KEY, city);
+      weather = null;
+      showClock();
+      loadWeather();
     },
     clockText: clockText,
     switchClock: function () {
@@ -147,7 +162,21 @@
     return Clock.formatClock(new Date(), twelveHours, i18n.t('am'), i18n.t('pm'));
   }
 
-  function showClock() { Ui.showClock(clockText()); }
+  function showClock() {
+    if (weather && Date.now() - weather.at > WEATHER_TOO_OLD_MS) weather = null;
+    Ui.showClock(clockText(), weather);
+  }
+
+  function loadWeather() {
+    var city = app.city;
+    if (!city || document.hidden) return;
+    weatherService.now(city).then(function (now) {
+      if (city !== app.city) return;
+      weather = now;
+      weather.at = Date.now();
+      showClock();
+    }).catch(function () { /* the last weather stays until it is too old */ });
+  }
 
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
@@ -163,7 +192,8 @@
 
   function connect(account, retries) {
     var client = Xtream.createClient(account);
-    return client.login().then(function () {
+    return client.login().then(function (subscription) {
+      app.subscription = subscription;
       save(ACCOUNT_KEY, account);
       app.account = account;
       app.client = client;
@@ -205,6 +235,7 @@
   });
 
   document.addEventListener('visibilitychange', function () {
+    loadWeather();
     if (document.hidden) hiddenAt = Date.now();
     else if (app.lock.asksAtStart() && Date.now() - hiddenAt > AWAY_MS) {
       app.lock.lock();
@@ -225,6 +256,8 @@
   Ui.each('[data-icon]', function (element) { element.innerHTML = Ui.icon(element.getAttribute('data-icon')); });
   applyLanguage();
   setInterval(showClock, CLOCK_MS);
+  loadWeather();
+  setInterval(loadWeather, WEATHER_MS);
   setInterval(countTime, LOCK_TICK_SECONDS * 1000);
 
   var saved = load(ACCOUNT_KEY) || (window.DEFAULT_ACCOUNT && Xtream.normalizeAccount(window.DEFAULT_ACCOUNT));

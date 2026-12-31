@@ -50,7 +50,7 @@ function api(query) {
   if (query.get('action') === 'get_live_categories') return categories;
   if (query.get('action') === 'get_live_streams') return query.has('category_id') ? (streams[query.get('category_id')] ?? []) : Object.entries(streams).flatMap(([category_id, list]) => list.map((item) => ({ ...item, category_id })));
   if (extra[query.get('action')]) return extra[query.get('action')](query);
-  return { user_info: { auth: 1, status: 'Active', allowed_output_formats: ['m3u8', 'ts'] } };
+  return { user_info: { auth: 1, status: 'Active', exp_date: String(Math.floor(Date.now() / 1000) + 45 * 86400 - 3600), allowed_output_formats: ['m3u8', 'ts'] } };
 }
 
 function sendFile(response, base, path) {

@@ -11,6 +11,13 @@
     series: 'M7 8h13v12H7zM4 16V4h13M11.5 11.5v5l4-2.5z',
     radio: 'M4 9h16v11H4zM6.5 9L17 4M8.7 12a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM14.5 12.5h3M14.5 16.5h3',
     erase: 'M9 6h11v12H9l-6-6zM12 9.5l5 5M17 9.5l-5 5',
+    sun: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 1.8v2.2M12 20v2.2M1.8 12H4M20 12h2.2M4.8 4.8l1.5 1.5M17.7 17.7l1.5 1.5M4.8 19.2l1.5-1.5M17.7 6.3l1.5-1.5',
+    moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z',
+    cloud: 'M7 18.5a4.5 4.5 0 0 1-.4-9 6 6 0 0 1 11.5 1.6 3.8 3.8 0 0 1-.6 7.4z',
+    rain: 'M7 14.5a4 4 0 0 1-.4-8 6 6 0 0 1 11.5 1.6 3.3 3.3 0 0 1-.6 6.4zM8 17.8l-1 3.4M12.5 17.8l-1 3.4M17 17.8l-1 3.4',
+    snow: 'M7 14.5a4 4 0 0 1-.4-8 6 6 0 0 1 11.5 1.6 3.3 3.3 0 0 1-.6 6.4zM7.5 18.5v.1M12 18.5v.1M16.5 18.5v.1M9.7 21.4v.1M14.3 21.4v.1',
+    storm: 'M7 14.5a4 4 0 0 1-.4-8 6 6 0 0 1 11.5 1.6 3.3 3.3 0 0 1-.6 6.4zM13 14.5l-3 4h4l-3 4',
+    fog: 'M4 7h16M7 11.5h13M4 16h13M8 20.5h12',
     settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM9 14.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z',
     play: 'M7 4.5v15l12-7.5z',
     pause: 'M8 5v14M16 5v14',
@@ -92,8 +99,15 @@
     later('toast', function () { $('toast').classList.remove('visible'); }, TOAST_MS);
   }
 
-  function showClock(text) {
-    each('[data-clock]', function (element) { element.textContent = text; });
+  function showClock(text, weather) {
+    each('[data-clock]', function (element) {
+      element.textContent = '';
+      if (weather) {
+        child(element, 'weather weather-' + weather.icon).innerHTML = icon(weather.icon);
+        child(element, 'degrees', weather.degrees + '°').dir = 'ltr';
+      }
+      child(element, 'time', text);
+    });
   }
 
   root.Ui = {

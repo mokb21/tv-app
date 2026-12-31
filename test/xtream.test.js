@@ -79,3 +79,8 @@ test('radio can be loaded again after a failure', async () => {
   online = true;
   assert.deepEqual(await client.categories('radio'), []);
 });
+
+test('login gives the end date of the account', async () => {
+  const endsAt = async (exp_date) => (await createClient(account, async () => ({ user_info: { auth: 1, status: 'Active', exp_date } })).login()).endsAt;
+  assert.deepEqual([await endsAt('1800000000'), await endsAt(1800000000), await endsAt(null), await endsAt(undefined), await endsAt('')], [1800000000000, 1800000000000, null, undefined, undefined]);
+});
