@@ -10,6 +10,7 @@
   function createPlayer(backend, onState) {
     var session = 0;
     var timer = null;
+    var paused = false;
 
     function schedule(callback, delay) {
       clearTimeout(timer);
@@ -18,11 +19,12 @@
 
     function stop() {
       session++;
+      paused = false;
       clearTimeout(timer);
       backend.close();
     }
 
-    function play(urls) {
+    function play(urls, file) {
       stop();
       var current = session;
       var failures = 0;
@@ -57,22 +59,43 @@
         backend.open(urls[urlIndex], {
           onPlaying: guard(function () {
             clearTimeout(timer);
+            if (paused) return;
             playingSince = playingSince || Date.now();
             onState('playing');
           }),
           onBuffering: guard(function () {
+            if (paused) return;
             schedule(fail, STALL_MS);
             onState('loading');
           }),
+          onEnded: guard(function () {
+            if (!file) return fail();
+            stop();
+            onState('ended');
+          }),
           onFail: fail
-        });
+        }, file ? file.startAt() : 0);
       }
 
       onState('loading');
       start();
     }
 
-    return { play: play, stop: stop };
+    return {
+      play: play,
+      stop: stop,
+      pause: function () {
+        paused = true;
+        clearTimeout(timer);
+        backend.pause();
+      },
+      resume: function () {
+        paused = false;
+        backend.resume();
+      },
+      seek: function (position) { backend.seek(position); },
+      time: function () { return backend.time(); }
+    };
   }
 
   function avplayBackend(avplay, container) {
@@ -85,31 +108,47 @@
       try { avplay.close(); } catch (e) { /* nothing was open */ }
     }
 
+    function attempt(action) {
+      try { return action(); } catch (e) { return null; }
+    }
+
     return {
-      open: function (url, events) {
+      open: function (url, events, startAt) {
         var started = false;
+
+        function begin() {
+          try {
+            avplay.play();
+            started = true;
+            events.onPlaying();
+          } catch (e) {
+            events.onFail();
+          }
+        }
+
         try {
           avplay.open(url);
           avplay.setListener({
             onbufferingstart: function () { if (started) events.onBuffering(); },
             onbufferingcomplete: function () { if (started) events.onPlaying(); },
-            onstreamcompleted: events.onFail,
+            onstreamcompleted: events.onEnded,
             onerror: events.onFail
           });
           avplay.setDisplayRect(0, 0, 1920, 1080);
           avplay.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX');
           avplay.prepareAsync(function () {
-            try {
-              avplay.play();
-              started = true;
-              events.onPlaying();
-            } catch (e) {
-              events.onFail();
-            }
+            if (!startAt) return begin();
+            try { avplay.seekTo(startAt, begin, begin); } catch (e) { begin(); }
           }, events.onFail);
         } catch (e) {
           events.onFail();
         }
+      },
+      pause: function () { attempt(function () { avplay.pause(); }); },
+      resume: function () { attempt(function () { avplay.play(); }); },
+      seek: function (position) { attempt(function () { avplay.seekTo(position); }); },
+      time: function () {
+        return attempt(function () { return { position: avplay.getCurrentTime(), duration: avplay.getDuration() }; });
       },
       close: close
     };
@@ -120,7 +159,7 @@
 
     function close() {
       if (!video) return;
-      video.onplaying = video.onwaiting = video.onended = video.onerror = null;
+      video.onloadedmetadata = video.onplaying = video.onwaiting = video.onended = video.onerror = null;
       video.removeAttribute('src');
       video.load();
       container.removeChild(video);
@@ -128,18 +167,23 @@
     }
 
     return {
-      open: function (url, events) {
+      open: function (url, events, startAt) {
         close();
         video = document.createElement('video');
         video.onplaying = events.onPlaying;
         video.onwaiting = events.onBuffering;
-        video.onended = events.onFail;
+        video.onended = events.onEnded;
+        video.onloadedmetadata = function () { if (startAt) video.currentTime = startAt / 1000; };
         video.onerror = events.onFail;
         container.appendChild(video);
         video.src = url;
         var started = video.play();
         if (started && started.catch) started.catch(function () { /* onerror reports it */ });
       },
+      pause: function () { if (video) video.pause(); },
+      resume: function () { if (video) video.play(); },
+      seek: function (position) { if (video) video.currentTime = position / 1000; },
+      time: function () { return video && video.duration ? { position: video.currentTime * 1000, duration: video.duration * 1000 } : null; },
       close: close
     };
   }
