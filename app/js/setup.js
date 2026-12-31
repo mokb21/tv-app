@@ -52,7 +52,6 @@
         fields[index].querySelector('input').focus();
       },
       stopEditing: function (input, finished) {
-        input.blur();
         fields[index].classList.remove('editing');
         if (finished) focus(index + 1);
       }

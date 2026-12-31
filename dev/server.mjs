@@ -36,7 +36,7 @@ const plot = 'A made-up story used to test this screen. Two friends find an old 
 const episodes = Object.fromEntries([1, 2, 3].map((season) => [season, Array.from({ length: 12 - season * 2 }, (_, i) => ({ id: String(season * 100 + i + 1), season, episode_num: i + 1, title: `Test part ${i + 1}`, container_extension: 'mp4' }))]));
 const extra = {
   get_vod_categories: () => [{ category_id: '10', category_name: 'Drama' }, { category_id: '11', category_name: 'أفلام عربية' }],
-  get_vod_streams: (query) => (query.get('category_id') === '10' ? movies : movies.slice(0, 3)),
+  get_vod_streams: (query) => (query.get('category_id') === '11' ? movies.slice(0, 3) : movies),
   get_vod_info: () => ({ info: { plot, genre: 'Drama', releasedate: '2024-03-01', duration: '00:02:00', rating: '7.8' }, movie_data: { container_extension: 'mp4' } }),
   get_series_categories: () => [{ category_id: '20', category_name: 'Drama' }],
   get_series: () => series,
@@ -46,7 +46,7 @@ const extra = {
 function api(query) {
   if (query.get('username') !== 'demo' || query.get('password') !== 'demo') return { user_info: { auth: 0 } };
   if (query.get('action') === 'get_live_categories') return categories;
-  if (query.get('action') === 'get_live_streams') return streams[query.get('category_id')] ?? [];
+  if (query.get('action') === 'get_live_streams') return query.has('category_id') ? (streams[query.get('category_id')] ?? []) : Object.values(streams).flat();
   if (extra[query.get('action')]) return extra[query.get('action')](query);
   return { user_info: { auth: 1, status: 'Active', allowed_output_formats: ['m3u8', 'ts'] } };
 }

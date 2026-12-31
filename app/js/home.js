@@ -22,7 +22,8 @@
       key: function (key) {
         key = app.mirrored(key);
         if (key === 'back') return app.confirmExit();
-        if (key === 'ok') return onSettings ? app.open('settings') : app.open('browse', SECTIONS[index]);
+        if (key === 'ok') return onSettings ? app.open('settings') : app.open('browse', { type: SECTIONS[index] });
+        if (key === 'blue') return app.open('browse', { type: SECTIONS[index], search: true });
         if (key === 'up') onSettings = true;
         if (key === 'down') onSettings = false;
         if (key === 'left' && !onSettings) index = Math.max(0, index - 1);

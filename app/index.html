@@ -38,6 +38,10 @@
       <div class="section-card card-movies" data-section><span class="section-icon" data-icon="movies"></span><h2 data-text="movies"></h2><p data-text="moviesHelp"></p></div>
       <div class="section-card card-series" data-section><span class="section-icon" data-icon="series"></span><h2 data-text="series"></h2><p data-text="seriesHelp"></p></div>
     </div>
+    <footer>
+      <span class="hint"><b class="key">OK</b><span data-text="open"></span></span>
+      <span class="hint"><b class="key key-dots"><i></i><i></i><i></i><i></i></b><b class="key key-blue"></b><span data-text="search"></span></span>
+    </footer>
   </section>
 
   <section id="settings">
@@ -63,9 +67,11 @@
     <div class="column" id="channels"></div>
     <div id="grid"></div>
     <div id="browse-message"><span class="message-star" data-icon="star"></span><p id="browse-text" dir="auto"></p></div>
+    <div id="search-box"><label id="search-label" for="search-input"></label><input id="search-input" type="text" autocomplete="off" spellcheck="false" dir="auto"></div>
     <footer>
       <span class="hint"><b class="key">OK</b><span id="browse-ok"></span></span>
       <span class="hint"><b class="key key-dots"><i></i><i></i><i></i><i></i></b><b class="key key-yellow"></b><span data-text="favourite"></span></span>
+      <span class="hint"><b class="key key-dots"><i></i><i></i><i></i><i></i></b><b class="key key-blue"></b><span data-text="search"></span></span>
       <span class="hint"><b class="key key-icon" data-icon="updown"></b><span data-text="page"></span></span>
       <span class="hint"><b class="key key-icon" data-icon="back"></b><span data-text="goBack"></span></span>
     </footer>
@@ -130,6 +136,7 @@
   <script src="js/xtream.js"></script>
   <script src="js/favourites.js"></script>
   <script src="js/progress.js"></script>
+  <script src="js/search.js"></script>
   <script src="js/list.js"></script>
   <script src="js/player.js"></script>
   <script src="js/ui.js"></script>

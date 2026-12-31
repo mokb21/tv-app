@@ -2,6 +2,7 @@
   'use strict';
 
   var TIMEOUT_MS = 20000;
+  var EVERYTHING_TIMEOUT_MS = 90000;
 
   function queryValue(text, name) {
     var match = new RegExp('[?&]' + name + '=([^&#]*)', 'i').exec(text);
@@ -26,11 +27,11 @@
     return error;
   }
 
-  function requestJson(url) {
+  function requestJson(url, timeout) {
     return new Promise(function (resolve, reject) {
       var xhr = new XMLHttpRequest();
       xhr.open('GET', url);
-      xhr.timeout = TIMEOUT_MS;
+      xhr.timeout = timeout || TIMEOUT_MS;
       xhr.onload = function () {
         if (xhr.status === 401 || xhr.status === 403) return reject(failure('errorRefused'));
         if (xhr.status < 200 || xhr.status >= 300) return reject(failure('errorStatus', xhr.status));
@@ -116,8 +117,10 @@
           });
         });
       },
+      // Without a category the provider returns the whole section, which can be large.
       items: function (type, categoryId) {
-        return request(api + '&action=' + SOURCES[type].items + '&category_id=' + encodeURIComponent(categoryId)).then(function (data) {
+        var filter = categoryId === undefined ? '' : '&category_id=' + encodeURIComponent(categoryId);
+        return request(api + '&action=' + SOURCES[type].items + filter, filter ? TIMEOUT_MS : EVERYTHING_TIMEOUT_MS).then(function (data) {
           return toArray(data).map(function (item, index) {
             return {
               id: String(type === 'series' ? item.series_id : item.stream_id),

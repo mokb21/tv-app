@@ -8,14 +8,14 @@
   var EXIT_WINDOW_MS = 2500;
   var START_RETRIES = 4;
   var START_RETRY_MS = 2500;
-  var REMOTE_KEYS = ['ChannelUp', 'ChannelDown', 'ColorF2Yellow', 'MediaPlayPause', 'MediaPlay', 'MediaPause'];
+  var REMOTE_KEYS = ['ChannelUp', 'ChannelDown', 'ColorF2Yellow', 'ColorF3Blue', 'MediaPlayPause', 'MediaPlay', 'MediaPause'];
 
   var BACKSPACE = 8;
   var KEYS = {
     13: 'ok', 37: 'left', 38: 'up', 39: 'right', 40: 'down',
     10009: 'back', 27: 'back', 8: 'back',
     427: 'channelUp', 33: 'channelUp', 428: 'channelDown', 34: 'channelDown',
-    405: 'yellow', 89: 'yellow',
+    405: 'yellow', 89: 'yellow', 406: 'blue', 66: 'blue',
     10252: 'playPause', 415: 'playPause', 19: 'playPause', 32: 'playPause',
     65376: 'done', 65385: 'cancel'
   };
@@ -137,7 +137,8 @@
     var finished = key === 'ok' || key === 'done';
     if (!finished && key !== 'cancel' && (key !== 'back' || event.keyCode === BACKSPACE)) return;
     event.preventDefault();
-    screens.setup.stopEditing(input, finished);
+    input.blur();
+    screens[current].stopEditing(input, finished);
   }
 
   document.addEventListener('keydown', function (event) {

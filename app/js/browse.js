@@ -5,12 +5,17 @@
   var GRID_COLUMNS = 5;
   var GRID_ROWS = 2;
   var CATEGORY_DELAY_MS = 400;
-  var FAVOURITES = { id: 'favourites' };
+  var SEARCH_LABELS = { live: 'liveSearch', movies: 'moviesSearch', series: 'seriesSearch' };
+  var SEARCH = { id: 'search', label: 'search', icon: 'search' };
+  var FAVOURITES = { id: 'favourites', label: 'favourites', icon: 'star' };
 
   Screens.browse = function (app) {
     var $ = Ui.$;
     var type = 'live';
     var cache = {};
+    var indexes = {};
+    var query = '';
+    var visit = 0;
     var column = 'categories';
     var loadedCategory = null;
     var request = 0;
@@ -24,11 +29,11 @@
     function favourites() { return app.favourites[type]; }
 
     function categoryName(category) {
-      return category === FAVOURITES ? app.t('favourites') : category.name;
+      return category.label ? app.t(category.label) : category.name;
     }
 
     function renderCategory(row, category) {
-      if (category === FAVOURITES) Ui.child(row, 'badge is-favourite').innerHTML = Ui.icon('star');
+      if (category.icon) Ui.child(row, 'badge' + (category === FAVOURITES ? ' is-favourite' : '')).innerHTML = Ui.icon(category.icon);
       Ui.name(row, categoryName(category));
       if (category === FAVOURITES) Ui.child(row, 'count', favourites().count());
     }
@@ -76,8 +81,8 @@
       $('item-position').textContent = items.size() ? app.t('position', { index: items.position(), total: items.size() }) : '';
     }
 
-    function setItems(list) {
-      items.setItems(list, indexOfId(list, (app.load(lastKey()) || {}).channel));
+    function setItems(list, selected) {
+      items.setItems(list, selected === undefined ? indexOfId(list, (app.load(lastKey()) || {}).channel) : selected);
       showPosition();
       Ui.loadImagesSoon();
     }
@@ -90,31 +95,34 @@
       $('item-title').textContent = categories.current() ? categoryName(categories.current()) : '';
     }
 
-    function loadCategories() {
+    function loadCategories(search) {
       var section = type;
+      var current = ++visit;
       categories.setItems([]);
       clearItems();
-      if (cache[section]) return showCategories(cache[section]);
+      if (cache[section]) return showCategories(cache[section], search);
       message(app.t('loading'));
       app.client.categories(section).then(function (list) {
         cache[section] = list;
-        if (section === type) showCategories(list);
+        if (current === visit) showCategories(list, search);
       }).catch(function (error) {
-        if (section === type) message(app.errorText(error) + ' ' + app.t('pressOkToRetry'));
+        if (current === visit) message(app.errorText(error) + ' ' + app.t('pressOkToRetry'));
       });
     }
 
-    function showCategories(list) {
-      var all = [FAVOURITES].concat(list);
+    function showCategories(list, search) {
+      var all = [SEARCH, FAVOURITES].concat(list);
       var remembered = indexOfId(all, (app.load(lastKey()) || {}).category);
-      categories.setItems(all, remembered > 0 ? remembered : favourites().count() ? 0 : 1);
+      categories.setItems(all, search ? 0 : remembered > 0 ? remembered : favourites().count() ? 1 : 2);
       loadItems();
+      if (search) openSearch();
     }
 
     function loadItems() {
       var category = categories.current();
       if (!category) return loadCategories();
       clearItems();
+      if (category === SEARCH) return showSearch();
       if (category === FAVOURITES) return loadFavourites();
       var current = request;
       message(app.t('loading'));
@@ -132,6 +140,42 @@
       loadedCategory = FAVOURITES;
       setItems(favourites().items());
       if (!favourites().count()) message(app.t(type === 'live' ? 'noFavourites' : 'noFavouriteItems'), true);
+    }
+
+    function openSearch() {
+      if (!categories.size()) return;
+      if (categories.current() !== SEARCH) {
+        Ui.cancel('category');
+        categories.move(-categories.size());
+        clearItems();
+        showSearch();
+      }
+      setColumn('categories');
+      $('search-box').className = 'visible';
+      $('search-input').value = query;
+      $('search-input').focus();
+    }
+
+    function showSearch() {
+      loadedCategory = SEARCH;
+      if (!query) return message(app.t('searchHelp'));
+      $('item-title').textContent = app.t('searchResults', { query: query });
+      if (indexes[type]) return showResults(indexes[type].find(query));
+      var current = request;
+      var section = type;
+      message(app.t('searchLoading'));
+      app.client.items(section).then(function (list) {
+        indexes[section] = Search.createIndex(list);
+        if (current === request) showResults(indexes[section].find(query));
+      }).catch(function (error) {
+        if (current === request) message(app.errorText(error) + ' ' + app.t('pressOkToRetry'));
+      });
+    }
+
+    function showResults(results) {
+      setItems(results, 0);
+      message(results.length ? '' : app.t('searchNothing', { query: query }));
+      if (results.length) setColumn('items');
     }
 
     // An item removed while Favourites is open stays listed until you leave, so a wrong press can be undone.
@@ -160,7 +204,7 @@
     }
 
     function remember() {
-      app.save(lastKey(), { category: loadedCategory.id, channel: items.current().id });
+      if (loadedCategory !== SEARCH) app.save(lastKey(), { category: loadedCategory.id, channel: items.current().id });
     }
 
     function openItem() {
@@ -181,6 +225,7 @@
     function leave() {
       Ui.cancel('category');
       request++;
+      visit++;
       app.open('home');
     }
 
@@ -191,6 +236,7 @@
       if (key === 'channelDown') moveCategory(VISIBLE_ROWS);
       if (key === 'back') leave();
       if (key !== 'ok' && key !== 'right') return;
+      if (key === 'ok' && categories.current() === SEARCH) return openSearch();
       if (items.size()) return setColumn('items');
       if (key === 'ok') {
         Ui.cancel('category');
@@ -220,16 +266,18 @@
     }
 
     return {
-      show: function (section) {
-        type = section;
+      show: function (options) {
+        type = options.type;
+        query = '';
         items = type === 'live' ? channels : grid;
         channels.setItems([]);
         grid.setItems([]);
         $('browse').className = type === 'live' ? 'as-list' : 'as-grid';
         $('browse-section').textContent = app.t(type);
+        $('search-label').textContent = app.t(SEARCH_LABELS[type]);
         $('browse-ok').textContent = app.t(type === 'live' ? 'watch' : 'open');
         setColumn('categories');
-        loadCategories();
+        loadCategories(options.search);
       },
       reveal: function () {
         items.render();
@@ -237,9 +285,20 @@
         showPosition();
         Ui.loadImagesSoon();
       },
-      reset: function () { cache = {}; },
+      reset: function () {
+        cache = {};
+        indexes = {};
+      },
+      stopEditing: function (input, finished) {
+        $('search-box').className = '';
+        if (!finished) return;
+        query = input.value.trim();
+        clearItems();
+        showSearch();
+      },
       key: function (key) {
         key = app.mirrored(key);
+        if (key === 'blue') return openSearch();
         if (column === 'categories') return categoryKey(key);
         if (key === 'back') return leaveItems();
         if (key === 'yellow') return toggleFavourite();

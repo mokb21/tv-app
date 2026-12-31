@@ -7,8 +7,9 @@ The app is in English and Arabic; it starts in the TV's language, and Settings h
 
 - [ ] Run `npm start` (needs ffmpeg the first time, to make a test video)
 - [ ] Open http://localhost:5599 and sign in with server `localhost:5599`, username `demo`, password `demo`
-- [ ] Use the arrow keys, Enter (OK), Escape (Back), Page Up / Page Down (Channel + / −), Y (yellow button)
+- [ ] Use the arrow keys, Enter (OK), Escape (Back), Page Up / Page Down (Channel + / −), Y (yellow button), B (blue button)
 - [ ] In the channel list, Right moves to a channel's star. While watching, Enter or Left opens the bar with the star
+- [ ] The blue button searches all channels, movies or series
 - [ ] In a movie or episode, Enter pauses, Left / Right skip, and the app remembers where you stopped
 
 `npm test` runs the unit tests.
