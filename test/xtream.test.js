@@ -15,19 +15,46 @@ test('reads the whole account from an M3U link', () => {
 });
 
 test('login rejects a wrong password and an expired account', async () => {
-  await assert.rejects(loginWith({ auth: 0 }), /Wrong username/);
-  await assert.rejects(loginWith({ auth: '1', status: 'Expired' }), /expired/);
+  await assert.rejects(loginWith({ auth: 0 }), { code: 'errorLogin' });
+  await assert.rejects(loginWith({ auth: '1', status: 'Expired' }), { code: 'errorInactive', value: 'Expired' });
   await loginWith({ auth: '1', status: 'Active' });
 });
 
 test('stream links are escaped and use the formats the account allows', async () => {
   const client = createClient(account, async () => ({ user_info: { auth: 1, allowed_output_formats: ['ts', 'rtmp'] } }));
-  assert.equal(client.streamUrls({ id: '7' }).length, 2);
+  assert.equal(client.channelUrls({ id: '7' }).length, 2);
   await client.login();
-  assert.deepEqual(client.streamUrls({ id: '7' }), ['http://tv.test:80/live/a%20b/p%2F1/7.ts']);
+  assert.deepEqual(client.channelUrls({ id: '7' }), ['http://tv.test:80/live/a%20b/p%2F1/7.ts']);
 });
 
 test('reads lists sent as an object as well as an array', async () => {
   const client = createClient(account, async () => ({ 0: { category_id: 3, category_name: 'News' } }));
-  assert.deepEqual(await client.categories(), [{ id: '3', name: 'News' }]);
+  assert.deepEqual(await client.categories('live'), [{ id: '3', name: 'News' }]);
+});
+
+test('movies keep their file type and link', async () => {
+  const client = createClient(account, async (url) => (/get_vod_info/.test(url)
+    ? { info: { plot: 'P', releasedate: '2024-03-01', rating: '7.8', duration: '00:00:00' }, movie_data: { container_extension: 'mkv' } }
+    : [{ stream_id: 5, name: 'Film', stream_icon: 'f.png', container_extension: 'mp4' }]));
+  const [film] = await client.items('movies', '1');
+  const movie = await client.movie(film);
+  assert.deepEqual([film.id, film.extension, movie.extension, movie.image], ['5', 'mp4', 'mkv', 'f.png']);
+  assert.deepEqual(movie.facts, ['2024', '★ 7.8']);
+  assert.deepEqual(client.movieUrls(film, movie.extension), ['http://tv.test:80/movie/a%20b/p%2F1/5.mkv']);
+});
+
+test('a movie without any information still opens', async () => {
+  const movie = await createClient(account, async () => ({ info: [] })).movie({ id: '5', logo: '', extension: 'avi' });
+  assert.deepEqual([movie.extension, movie.plot, movie.facts], ['avi', '', []]);
+});
+
+test('seasons and episodes are sorted, from an object or a list', async () => {
+  const two = [{ id: 21, season: 2, episode_num: '1' }];
+  const one = [{ id: 12, season: 1, episode_num: 2 }, { id: 11, season: 1, episode_num: 1, container_extension: 'mkv' }];
+  for (const episodes of [{ 2: two, 1: one }, [two, one]]) {
+    const client = createClient(account, async () => ({ info: {}, episodes }));
+    const { seasons } = await client.series({ id: '9', logo: '' });
+    assert.deepEqual(seasons.map((s) => [s.number, s.episodes.map((e) => e.id)]), [[1, ['11', '12']], [2, ['21']]]);
+    assert.deepEqual(client.episodeUrls(seasons[0].episodes[0]), ['http://tv.test:80/series/a%20b/p%2F1/11.mkv']);
+  }
 });

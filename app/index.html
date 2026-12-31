@@ -13,46 +13,106 @@
 
   <section id="setup">
     <div class="brand"><span class="brand-mark"></span>Live TV</div>
+    <div class="language" data-field data-language data-text="otherLanguage"></div>
     <div class="card">
-      <h1>Sign in</h1>
-      <p>Use the details from your provider, or put the full M3U link in the first field.</p>
-      <div class="field" data-field><label for="server">Server or M3U link</label><input id="server" type="text" autocomplete="off" spellcheck="false"></div>
-      <div class="field" data-field><label for="username">Username</label><input id="username" type="text" autocomplete="off" spellcheck="false"></div>
-      <div class="field" data-field><label for="password">Password</label><input id="password" type="password" autocomplete="off"></div>
-      <div class="button" data-field id="connect">Connect</div>
+      <h1 data-text="signIn"></h1>
+      <p data-text="signInHelp"></p>
+      <div class="field" data-field><label for="server" data-text="server"></label><input dir="ltr" id="server" type="text" autocomplete="off" spellcheck="false"></div>
+      <div class="field" data-field><label for="username" data-text="username"></label><input dir="ltr" id="username" type="text" autocomplete="off" spellcheck="false"></div>
+      <div class="field" data-field><label for="password" data-text="password"></label><input dir="ltr" id="password" type="password" autocomplete="off"></div>
+      <div class="button" data-field id="connect" data-text="connect"></div>
       <p id="setup-message"></p>
     </div>
   </section>
 
-  <section id="browse">
+  <section id="home">
     <header>
       <div class="brand"><span class="brand-mark"></span>Live TV</div>
+      <div class="header-end">
+        <div class="clock" data-clock></div>
+        <div class="pill" id="open-settings"><span class="pill-icon" data-icon="settings"></span><span data-text="settings"></span></div>
+      </div>
+    </header>
+    <div class="cards">
+      <div class="section-card card-live" data-section><span class="section-icon" data-icon="live"></span><h2 data-text="live"></h2><p data-text="liveHelp"></p></div>
+      <div class="section-card card-movies" data-section><span class="section-icon" data-icon="movies"></span><h2 data-text="movies"></h2><p data-text="moviesHelp"></p></div>
+      <div class="section-card card-series" data-section><span class="section-icon" data-icon="series"></span><h2 data-text="series"></h2><p data-text="seriesHelp"></p></div>
+    </div>
+  </section>
+
+  <section id="settings">
+    <header>
+      <div class="page-title" data-text="settings"></div>
       <div class="clock" data-clock></div>
     </header>
-    <div class="heading" id="category-heading">Categories</div>
-    <div class="heading" id="channel-heading"><span id="channel-title" dir="auto"></span><span id="channel-position"></span></div>
-    <div class="column" id="categories"></div>
-    <div class="column" id="channels"></div>
-    <div id="browse-message"><span class="message-star" data-star></span><p id="browse-text"></p></div>
+    <div class="column" id="settings-list"></div>
     <footer>
-      <span class="hint"><b class="key">OK</b>Watch</span>
-      <span class="hint"><b class="key key-dots"><i></i><i></i><i></i><i></i></b><b class="key key-yellow"></b>Favourite</span>
-      <span class="hint"><b class="key">CH ±</b>Next page</span>
-      <span class="hint"><b class="key">Back</b>Go back</span>
+      <span class="hint"><b class="key">OK</b><span data-text="open"></span></span>
+      <span class="hint"><b class="key key-icon" data-icon="back"></b><span data-text="goBack"></span></span>
     </footer>
   </section>
 
-  <section id="player">
+  <section id="browse">
+    <header>
+      <div class="page-title" id="browse-section"></div>
+      <div class="clock" data-clock></div>
+    </header>
+    <div class="heading" id="category-heading" data-text="categories"></div>
+    <div class="heading" id="item-heading"><span id="item-title" dir="auto"></span><span id="item-position"></span></div>
+    <div class="column" id="categories"></div>
+    <div class="column" id="channels"></div>
+    <div id="grid"></div>
+    <div id="browse-message"><span class="message-star" data-icon="star"></span><p id="browse-text" dir="auto"></p></div>
+    <footer>
+      <span class="hint"><b class="key">OK</b><span id="browse-ok"></span></span>
+      <span class="hint"><b class="key key-dots"><i></i><i></i><i></i><i></i></b><b class="key key-yellow"></b><span data-text="favourite"></span></span>
+      <span class="hint"><b class="key key-icon" data-icon="updown"></b><span data-text="page"></span></span>
+      <span class="hint"><b class="key key-icon" data-icon="back"></b><span data-text="goBack"></span></span>
+    </footer>
+  </section>
+
+  <section id="details">
+    <div id="details-poster" class="poster"></div>
+    <div id="details-info">
+      <h1 id="details-name" dir="auto"></h1>
+      <p id="details-facts" dir="auto"></p>
+      <p id="details-plot" dir="auto"></p>
+    </div>
+    <div class="heading" id="details-bar"><span id="details-heading"></span><span id="details-arrows">‹ &nbsp;<span id="details-seasons"></span>&nbsp; ›</span></div>
+    <div class="column" id="details-list"></div>
+    <footer>
+      <span class="hint"><b class="key">OK</b><span data-text="open"></span></span>
+      <span class="hint"><b class="key key-dots"><i></i><i></i><i></i><i></i></b><b class="key key-yellow"></b><span data-text="favourite"></span></span>
+      <span class="hint"><b class="key key-icon" data-icon="back"></b><span data-text="goBack"></span></span>
+    </footer>
+  </section>
+
+  <section id="watch">
     <div id="player-status"><div class="spinner"></div><span id="player-text"></span></div>
     <div id="banner">
-      <span id="banner-star" data-star></span>
+      <span id="banner-star" data-icon="star"></span>
       <span class="logo" id="banner-logo"></span>
       <div class="banner-text">
         <div id="banner-name" dir="auto"></div>
-        <div id="banner-category" dir="auto"></div>
+        <div id="banner-subtitle" dir="auto"></div>
       </div>
       <div id="banner-hint" class="hint"><b class="key">OK</b><span id="banner-favourite-text"></span></div>
       <div class="clock" data-clock></div>
+    </div>
+    <div id="timeline">
+      <div class="timeline-top">
+        <span id="timeline-icon"></span>
+        <div class="banner-text">
+          <div id="timeline-name" dir="auto"></div>
+          <div id="timeline-subtitle" dir="auto"></div>
+        </div>
+        <div class="clock" data-clock></div>
+      </div>
+      <div class="timeline-bottom" dir="ltr">
+        <span id="timeline-position"></span>
+        <div class="timeline-track"><div id="timeline-fill"></div></div>
+        <span id="timeline-duration"></span>
+      </div>
     </div>
   </section>
 
@@ -60,10 +120,19 @@
 
   <script src="$WEBAPIS/webapis/webapis.js"></script>
   <script src="js/account.local.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/xtream.js"></script>
   <script src="js/favourites.js"></script>
+  <script src="js/progress.js"></script>
   <script src="js/list.js"></script>
   <script src="js/player.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/setup.js"></script>
+  <script src="js/home.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/browse.js"></script>
+  <script src="js/details.js"></script>
+  <script src="js/watch.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

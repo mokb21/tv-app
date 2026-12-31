@@ -1,13 +1,15 @@
 # Live TV
 
-A small live TV player for Samsung TVs (2017 and later). It signs in to an Xtream-type IPTV account.
+A small player for Samsung TVs (2017 and later) with channels, movies and series. It signs in to an Xtream-type IPTV account.
+The app is in English and Arabic; it starts in the TV's language, and Settings has a switch.
 
 ## Try it on the Mac
 
 - [ ] Run `npm start` (needs ffmpeg the first time, to make a test video)
 - [ ] Open http://localhost:5599 and sign in with server `localhost:5599`, username `demo`, password `demo`
 - [ ] Use the arrow keys, Enter (OK), Escape (Back), Page Up / Page Down (Channel + / −), Y (yellow button)
-- [ ] In the list, Right moves to a channel's star. While watching, Enter or Left opens the bar with the star
+- [ ] In the channel list, Right moves to a channel's star. While watching, Enter or Left opens the bar with the star
+- [ ] In a movie or episode, Enter pauses, Left / Right skip, and the app remembers where you stopped
 
 `npm test` runs the unit tests.
 
@@ -26,7 +28,7 @@ packed into the app, so do not share a `.wgt` built with it.
 - [ ] Choose **Run Project**
 
 After that, `npm run tv -- <TV IP address>` builds, signs and updates the app (certificate profile `tvapp`, or set `PROFILE`).
-It keeps the login and favourites. **Run Project** and `tz install` remove the app first, which deletes them.
+It keeps the login, favourites and watch positions. **Run Project** and `tz install` remove the app first, which deletes them.
 
 Keep the certificate: updates to the installed app must be signed with the same one.
 

@@ -17,7 +17,7 @@ test('adds, keeps after a restart and removes a favourite', () => {
   assert.equal(favourites.toggle(news), true);
   favourites.toggle(sport);
   const reopened = createFavourites(storage, account);
-  assert.deepEqual(reopened.channels().map((c) => [c.number, c.name]), [[1, 'News'], [2, 'Sport']]);
+  assert.deepEqual(reopened.items().map((c) => [c.number, c.name]), [[1, 'News'], [2, 'Sport']]);
   assert.equal(reopened.toggle(news), false);
   assert.equal(reopened.has(news), false);
   assert.equal(reopened.count(), 1);
@@ -32,4 +32,14 @@ test('each account has its own favourites', () => {
 test('damaged saved data starts an empty list', () => {
   const storage = memoryStorage({ 'favourites:http://tv.test|me': '{oops' });
   assert.equal(createFavourites(storage, account).count(), 0);
+});
+
+test('channels, movies and series are kept apart', () => {
+  const storage = memoryStorage();
+  createFavourites(storage, account).toggle(news);
+  const movies = createFavourites(storage, account, 'movies');
+  movies.toggle({ id: '7', name: 'Film', logo: '', extension: 'mkv' });
+  assert.equal(movies.items()[0].extension, 'mkv');
+  assert.equal(createFavourites(storage, account, 'live').items()[0].name, 'News');
+  assert.equal(createFavourites(storage, account, 'series').count(), 0);
 });

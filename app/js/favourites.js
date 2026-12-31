@@ -1,8 +1,8 @@
 (function (root) {
   'use strict';
 
-  function createFavourites(storage, account) {
-    var key = 'favourites:' + account.server + '|' + account.username;
+  function createFavourites(storage, account, type) {
+    var key = 'favourites:' + account.server + '|' + account.username + (type && type !== 'live' ? ':' + type : '');
     var items = read();
 
     function read() {
@@ -22,14 +22,14 @@
     return {
       has: function (channel) { return indexOf(channel.id) !== -1; },
       count: function () { return items.length; },
-      channels: function () {
+      items: function () {
         return items.map(function (item, index) {
-          return { id: item.id, number: index + 1, name: item.name, logo: item.logo };
+          return { id: item.id, number: index + 1, name: item.name, logo: item.logo, extension: item.extension };
         });
       },
       toggle: function (channel) {
         var index = indexOf(channel.id);
-        if (index === -1) items.push({ id: channel.id, name: channel.name, logo: channel.logo });
+        if (index === -1) items.push({ id: channel.id, name: channel.name, logo: channel.logo, extension: channel.extension });
         else items.splice(index, 1);
         storage.setItem(key, JSON.stringify(items));
         return index === -1;

@@ -19,9 +19,10 @@
     };
   }
 
-  function unreachable(message) {
-    var error = new Error(message);
-    error.unreachable = true;
+  function failure(code, value) {
+    var error = new Error(code);
+    error.code = code;
+    error.value = value;
     return error;
   }
 
@@ -31,16 +32,16 @@
       xhr.open('GET', url);
       xhr.timeout = TIMEOUT_MS;
       xhr.onload = function () {
-        if (xhr.status === 401 || xhr.status === 403) return reject(new Error('The server refused this account.'));
-        if (xhr.status < 200 || xhr.status >= 300) return reject(new Error('The server answered with error ' + xhr.status + '.'));
+        if (xhr.status === 401 || xhr.status === 403) return reject(failure('errorRefused'));
+        if (xhr.status < 200 || xhr.status >= 300) return reject(failure('errorStatus', xhr.status));
         try {
           resolve(JSON.parse(xhr.responseText));
         } catch (e) {
-          reject(new Error('The server sent an answer the app cannot read.'));
+          reject(failure('errorUnreadable'));
         }
       };
-      xhr.onerror = function () { reject(unreachable('Cannot reach the server. Check the address and the network.')); };
-      xhr.ontimeout = function () { reject(unreachable('The server took too long to answer.')); };
+      xhr.onerror = function () { reject(failure('errorUnreachable')); };
+      xhr.ontimeout = function () { reject(failure('errorTimeout')); };
       xhr.send();
     });
   }
@@ -51,6 +52,41 @@
     return Object.keys(data).map(function (key) { return data[key]; });
   }
 
+  var SOURCES = {
+    live: { categories: 'get_live_categories', items: 'get_live_streams' },
+    movies: { categories: 'get_vod_categories', items: 'get_vod_streams' },
+    series: { categories: 'get_series_categories', items: 'get_series' }
+  };
+
+  function details(info, item) {
+    info = info || {};
+    return {
+      image: info.movie_image || info.cover || item.logo,
+      plot: info.plot || info.description || '',
+      facts: [String(info.releasedate || info.releaseDate || '').slice(0, 4), info.genre, info.duration, Number(info.rating) ? '★ ' + info.rating : '']
+        .filter(function (fact) { return fact && fact !== '00:00:00'; })
+    };
+  }
+
+  function readSeasons(episodes) {
+    var seasons = {};
+    toArray(episodes).forEach(function (group) {
+      toArray(group).forEach(function (episode) {
+        var season = Number(episode.season) || 1;
+        (seasons[season] = seasons[season] || []).push({
+          id: String(episode.id),
+          season: season,
+          number: Number(episode.episode_num) || seasons[season].length + 1,
+          name: episode.title || '',
+          extension: episode.container_extension || 'mp4'
+        });
+      });
+    });
+    return Object.keys(seasons).map(Number).sort(function (a, b) { return a - b; }).map(function (number) {
+      return { number: number, episodes: seasons[number].sort(function (a, b) { return a.number - b.number; }) };
+    });
+  }
+
   function createClient(account, request) {
     request = request || requestJson;
     var user = encodeURIComponent(account.username);
@@ -58,36 +94,60 @@
     var api = account.server + '/player_api.php?username=' + user + '&password=' + pass;
     var formats = ['m3u8', 'ts'];
 
+    function fileUrl(folder, id, extension) {
+      return account.server + '/' + folder + '/' + user + '/' + pass + '/' + id + '.' + extension;
+    }
+
     return {
       login: function () {
         return request(api).then(function (data) {
           var info = data && data.user_info;
-          if (!info || Number(info.auth) !== 1) throw new Error('Wrong username or password.');
-          if (info.status && info.status !== 'Active') throw new Error('This account is ' + String(info.status).toLowerCase() + '.');
+          if (!info || Number(info.auth) !== 1) throw failure('errorLogin');
+          if (info.status && info.status !== 'Active') throw failure('errorInactive', info.status);
           var allowed = toArray(info.allowed_output_formats);
           var usable = ['m3u8', 'ts'].filter(function (format) { return allowed.indexOf(format) !== -1; });
           if (usable.length) formats = usable;
         });
       },
-      categories: function () {
-        return request(api + '&action=get_live_categories').then(function (data) {
+      categories: function (type) {
+        return request(api + '&action=' + SOURCES[type].categories).then(function (data) {
           return toArray(data).map(function (item) {
-            return { id: String(item.category_id), name: item.category_name || 'Unnamed' };
+            return { id: String(item.category_id), name: item.category_name || '—' };
           });
         });
       },
-      channels: function (categoryId) {
-        return request(api + '&action=get_live_streams&category_id=' + encodeURIComponent(categoryId)).then(function (data) {
+      items: function (type, categoryId) {
+        return request(api + '&action=' + SOURCES[type].items + '&category_id=' + encodeURIComponent(categoryId)).then(function (data) {
           return toArray(data).map(function (item, index) {
-            return { id: String(item.stream_id), number: index + 1, name: item.name || 'Unnamed', logo: item.stream_icon || '' };
+            return {
+              id: String(type === 'series' ? item.series_id : item.stream_id),
+              number: index + 1,
+              name: item.name || '—',
+              logo: item.stream_icon || item.cover || '',
+              extension: item.container_extension
+            };
           });
         });
       },
-      streamUrls: function (channel) {
-        return formats.map(function (format) {
-          return account.server + '/live/' + user + '/' + pass + '/' + channel.id + '.' + format;
+      movie: function (item) {
+        return request(api + '&action=get_vod_info&vod_id=' + item.id).then(function (data) {
+          var movie = details(data && data.info, item);
+          movie.extension = (data && data.movie_data && data.movie_data.container_extension) || item.extension || 'mp4';
+          return movie;
         });
-      }
+      },
+      series: function (item) {
+        return request(api + '&action=get_series_info&series_id=' + item.id).then(function (data) {
+          var series = details(data && data.info, item);
+          series.seasons = readSeasons(data && data.episodes);
+          return series;
+        });
+      },
+      channelUrls: function (channel) {
+        return formats.map(function (format) { return fileUrl('live', channel.id, format); });
+      },
+      movieUrls: function (item, extension) { return [fileUrl('movie', item.id, extension)]; },
+      episodeUrls: function (episode) { return [fileUrl('series', episode.id, episode.extension)]; }
     };
   }
 

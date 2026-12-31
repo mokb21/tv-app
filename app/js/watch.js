@@ -1,0 +1,206 @@
+(function () {
+  'use strict';
+
+  var BAR_MS = 5000;
+  var ZAP_DELAY_MS = 350;
+  var SEEK_DELAY_MS = 600;
+  var TICK_MS = 1000;
+  var SAVE_EVERY_TICKS = 10;
+
+  Screens.watch = function (app) {
+    var $ = Ui.$;
+    var avplay = window.webapis && window.webapis.avplay;
+    var player = Player.createPlayer(avplay ? Player.avplayBackend(avplay, $('video')) : Player.html5Backend($('video')), onState);
+    var source;
+    var state;
+    var paused = false;
+    var position = 0;
+    var duration = 0;
+    var seekTarget = null;
+    var seekPresses = 0;
+    var ticks = 0;
+    var ticker = null;
+
+    function start() {
+      paused = false;
+      if (source.live) {
+        source.started();
+        player.play(source.urls());
+      } else {
+        player.play(source.urls(), { startAt: function () { return position; } });
+      }
+    }
+
+    function onState(next) {
+      if (next === 'ended') return finish();
+      state = next;
+      var failed = state === 'error';
+      $('player-status').className = (state === 'playing' ? '' : 'visible') + (failed ? ' error' : '');
+      $('player-text').textContent = failed ? app.t(source.live ? 'channelFailed' : 'videoFailed') : state === 'retrying' ? app.t('reconnecting') : '';
+      $('watch').classList.toggle('no-video', failed || state === 'retrying');
+      $('player-status').setAttribute('data-state', state);
+    }
+
+    function finish() {
+      position = duration;
+      saveProgress();
+      var next = source.next && source.next();
+      clearInterval(ticker);
+      if (next) next();
+      else leave();
+    }
+
+    function saveProgress() {
+      if (!source.live && position) app.progress.save(source.progressId, position, duration, Date.now());
+    }
+
+    function tick() {
+      var time = state === 'playing' && seekTarget === null ? player.time() : null;
+      if (!time || !time.duration) return;
+      position = time.position;
+      duration = time.duration;
+      showTimeline();
+      if (++ticks % SAVE_EVERY_TICKS === 0) saveProgress();
+    }
+
+    function showTimeline() {
+      var shown = seekTarget === null ? position : seekTarget;
+      $('timeline-fill').style.width = (duration ? shown / duration * 100 : 0) + '%';
+      $('timeline-position').textContent = Progress.formatTime(shown);
+      $('timeline-duration').textContent = duration ? Progress.formatTime(duration) : '';
+      $('timeline-icon').innerHTML = Ui.icon(paused ? 'pause' : 'play');
+    }
+
+    function showBar(canToggle) {
+      if (source.live) showBanner(canToggle);
+      else {
+        $('timeline-name').textContent = source.item().name;
+        $('timeline-subtitle').textContent = source.subtitle();
+        showTimeline();
+        $('timeline').className = 'visible';
+      }
+      if (paused) Ui.cancel('bar');
+      else Ui.later('bar', hideBar, BAR_MS);
+    }
+
+    function showBanner(canToggle) {
+      var channel = source.item();
+      var favourite = app.favourites.live.has(channel);
+      Ui.image($('banner-logo'), channel.logo, channel.name);
+      Ui.loadImagesSoon();
+      $('banner-name').textContent = channel.name;
+      $('banner-subtitle').textContent = source.subtitle();
+      $('banner-star').classList.toggle('is-favourite', favourite);
+      $('banner-favourite-text').textContent = app.t(favourite ? 'removeFavourite' : 'addFavourite');
+      $('banner').className = 'visible' + (canToggle ? ' can-toggle' : '');
+    }
+
+    function hideBar() {
+      $('banner').className = '';
+      $('timeline').className = '';
+    }
+
+    function toggleFavourite() {
+      app.toggleFavourite(source.type, source.item());
+      if (source.live) showBar(true);
+    }
+
+    function zap(delta) {
+      player.stop();
+      source.move(delta);
+      showBar();
+      onState('loading');
+      Ui.later('zap', start, ZAP_DELAY_MS);
+    }
+
+    function togglePause() {
+      if (state !== 'playing') return showBar();
+      paused = !paused;
+      if (paused) {
+        player.pause();
+        saveProgress();
+      } else player.resume();
+      showBar();
+    }
+
+    function seek(direction) {
+      if (!duration || (state !== 'playing' && seekTarget === null)) return showBar();
+      seekPresses++;
+      var step = seekPresses > 15 ? 60000 : seekPresses > 5 ? 30000 : 10000;
+      var from = seekTarget === null ? position : seekTarget;
+      seekTarget = Math.max(0, Math.min(duration - 5000, from + direction * step));
+      showBar();
+      Ui.later('seek', function () {
+        position = seekTarget;
+        seekTarget = null;
+        seekPresses = 0;
+        player.seek(position);
+      }, SEEK_DELAY_MS);
+    }
+
+    function stop() {
+      Ui.cancel('zap');
+      Ui.cancel('seek');
+      seekTarget = null;
+      seekPresses = 0;
+      saveProgress();
+      player.stop();
+    }
+
+    function leave() {
+      clearInterval(ticker);
+      stop();
+      Ui.cancel('bar');
+      hideBar();
+      setScreenSaver(true);
+      source.close();
+    }
+
+    function setScreenSaver(on) {
+      try {
+        var common = window.webapis.appcommon;
+        common.setScreenSaver(on ? common.AppCommonScreenSaverState.SCREEN_SAVER_ON : common.AppCommonScreenSaverState.SCREEN_SAVER_OFF);
+      } catch (e) { /* not on a TV */ }
+    }
+
+    function liveKey(key) {
+      if (key === 'up' || key === 'channelUp') zap(1);
+      if (key === 'down' || key === 'channelDown') zap(-1);
+      if (key === 'ok' && $('banner').classList.contains('can-toggle')) return toggleFavourite();
+      if (key === 'ok' || key === 'left' || key === 'right') showBar(true);
+    }
+
+    function fileKey(key) {
+      if (key === 'ok' || key === 'playPause') togglePause();
+      if (key === 'left') seek(-1);
+      if (key === 'right') seek(1);
+      if (key === 'up' || key === 'down') showBar();
+    }
+
+    return {
+      show: function (next) {
+        source = next;
+        position = source.startAt || 0;
+        duration = 0;
+        ticks = 0;
+        clearInterval(ticker);
+        if (!source.live) ticker = setInterval(tick, TICK_MS);
+        hideBar();
+        setScreenSaver(false);
+        start();
+        showBar();
+      },
+      key: function (key) {
+        if (key === 'back') return leave();
+        if (key === 'yellow') return toggleFavourite();
+        if (key === 'ok' && state === 'error') return start();
+        if (source.live) liveKey(key);
+        else fileKey(key);
+      },
+      visibility: function (hidden) {
+        if (hidden) stop();
+        else start();
+      }
+    };
+  };
+})();
