@@ -58,3 +58,24 @@ test('seasons and episodes are sorted, from an object or a list', async () => {
     assert.deepEqual(client.episodeUrls(seasons[0].episodes[0]), ['http://tv.test:80/series/a%20b/p%2F1/11.mkv']);
   }
 });
+
+test('radio stations are found among the live channels', async () => {
+  let calls = 0;
+  const client = createClient(account, async (url) => {
+    calls++;
+    if (/get_live_categories/.test(url)) return [['1', 'News'], ['2', 'راديو FM'], ['3', 'Readers'], ['4', 'Radio, empty']].map(([category_id, category_name]) => ({ category_id, category_name }));
+    return [[1, '1', 'live'], [2, '1', 'radio_streams'], [3, '1', 'live'], [4, '2', 'live'], [5, '3', 'radio_streams']].map(([stream_id, category_id, stream_type]) => ({ stream_id, category_id, stream_type, name: 'S' + stream_id }));
+  });
+  assert.deepEqual((await client.categories('radio')).map((c) => c.id), ['2', '3']);
+  assert.deepEqual((await client.items('radio', '3')).map((i) => [i.id, i.number]), [['5', 1]]);
+  assert.deepEqual((await client.items('radio')).map((i) => i.id), ['4', '5']);
+  assert.equal(calls, 2);
+});
+
+test('radio can be loaded again after a failure', async () => {
+  let online = false;
+  const client = createClient(account, async () => { if (!online) throw new Error('offline'); return []; });
+  await assert.rejects(client.categories('radio'));
+  online = true;
+  assert.deepEqual(await client.categories('radio'), []);
+});

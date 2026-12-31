@@ -59,6 +59,42 @@
     series: { categories: 'get_series_categories', items: 'get_series' }
   };
 
+  var RADIO_NAME = /radio|راديو|[اإ]ذاع/i;
+
+  function toItem(type) {
+    return function (item, index) {
+      return {
+        id: String(type === 'series' ? item.series_id : item.stream_id),
+        number: index + 1,
+        name: item.name || '—',
+        logo: item.stream_icon || item.cover || '',
+        extension: item.container_extension
+      };
+    };
+  }
+
+  function toCategory(item) {
+    return { id: String(item.category_id), name: item.category_name || '—' };
+  }
+
+  // Providers list radio stations among the live channels, and do not always mark every station as radio.
+  function readRadio(categories, streams) {
+    var groups = {};
+    toArray(streams).forEach(function (stream) {
+      var group = groups[stream.category_id] = groups[stream.category_id] || { streams: [], radio: 0 };
+      group.streams.push(stream);
+      if (stream.stream_type === 'radio_streams') group.radio++;
+    });
+    return toArray(categories).filter(function (category) {
+      var group = groups[category.category_id];
+      return group && (RADIO_NAME.test(category.category_name) || group.radio * 2 >= group.streams.length);
+    }).map(function (category) {
+      var radio = toCategory(category);
+      radio.streams = groups[category.category_id].streams;
+      return radio;
+    });
+  }
+
   function details(info, item) {
     info = info || {};
     return {
@@ -95,6 +131,19 @@
     var api = account.server + '/player_api.php?username=' + user + '&password=' + pass;
     var formats = ['m3u8', 'ts'];
 
+    var radio = null;
+
+    function loadRadio() {
+      if (!radio) {
+        radio = Promise.all([
+          request(api + '&action=' + SOURCES.live.categories),
+          request(api + '&action=' + SOURCES.live.items, EVERYTHING_TIMEOUT_MS)
+        ]).then(function (answers) { return readRadio(answers[0], answers[1]); });
+        radio.catch(function () { radio = null; });
+      }
+      return radio;
+    }
+
     function fileUrl(folder, id, extension) {
       return account.server + '/' + folder + '/' + user + '/' + pass + '/' + id + '.' + extension;
     }
@@ -111,25 +160,23 @@
         });
       },
       categories: function (type) {
+        if (type === 'radio') return loadRadio();
         return request(api + '&action=' + SOURCES[type].categories).then(function (data) {
-          return toArray(data).map(function (item) {
-            return { id: String(item.category_id), name: item.category_name || '—' };
-          });
+          return toArray(data).map(toCategory);
         });
       },
       // Without a category the provider returns the whole section, which can be large.
       items: function (type, categoryId) {
+        if (type === 'radio') {
+          return loadRadio().then(function (categories) {
+            return categories.reduce(function (all, category) {
+              return categoryId === undefined || category.id === categoryId ? all.concat(category.streams) : all;
+            }, []).map(toItem(type));
+          });
+        }
         var filter = categoryId === undefined ? '' : '&category_id=' + encodeURIComponent(categoryId);
         return request(api + '&action=' + SOURCES[type].items + filter, filter ? TIMEOUT_MS : EVERYTHING_TIMEOUT_MS).then(function (data) {
-          return toArray(data).map(function (item, index) {
-            return {
-              id: String(type === 'series' ? item.series_id : item.stream_id),
-              number: index + 1,
-              name: item.name || '—',
-              logo: item.stream_icon || item.cover || '',
-              extension: item.container_extension
-            };
-          });
+          return toArray(data).map(toItem(type));
         });
       },
       movie: function (item) {

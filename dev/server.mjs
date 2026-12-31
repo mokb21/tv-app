@@ -25,8 +25,10 @@ const streams = {
     ...['Nature HD', 'أفلام الاختبار', 'Kids Test', 'Music Test', 'A channel with a very long name that does not fit on one line of the list, even on a wide TV', 'Drama Test', 'Documentary Test'].map((name, i) => channel(11 + i, name))],
   2: Array.from({ length: 5000 }, (_, i) => channel(1000 + i, `Channel ${i + 1}`)),
   3: [],
+  4: [{ ...channel(21, 'إذاعة الاختبار'), stream_type: 'radio_streams' }, { ...channel(22, 'Jazz FM'), stream_type: 'live' }, { ...channel(404, 'Offline station'), stream_type: 'radio_streams' }],
+  5: [23, 24, 25].map((id) => ({ ...channel(id, `Reader ${id - 22}`), stream_type: 'radio_streams' })),
 };
-const categories = [['1', 'General'], ['2', 'Five thousand channels'], ['3', 'Empty']].map(([category_id, category_name]) => ({ category_id, category_name }));
+const categories = [['1', 'General'], ['2', 'Five thousand channels'], ['3', 'Empty'], ['4', 'Radio FM - راديو'], ['5', 'Readers']].map(([category_id, category_name]) => ({ category_id, category_name }));
 
 const poster = (id) => (id % 7 === 0 ? '' : `http://localhost:${port}/poster/${id}.svg`);
 const movieNames = ['The Test', 'فيلم الاختبار', 'Night Signal', 'A film with a very long name that needs two lines', 'No Poster Here', 'Blue Harbour', 'The Last Frame'];
@@ -46,7 +48,7 @@ const extra = {
 function api(query) {
   if (query.get('username') !== 'demo' || query.get('password') !== 'demo') return { user_info: { auth: 0 } };
   if (query.get('action') === 'get_live_categories') return categories;
-  if (query.get('action') === 'get_live_streams') return query.has('category_id') ? (streams[query.get('category_id')] ?? []) : Object.values(streams).flat();
+  if (query.get('action') === 'get_live_streams') return query.has('category_id') ? (streams[query.get('category_id')] ?? []) : Object.entries(streams).flatMap(([category_id, list]) => list.map((item) => ({ ...item, category_id })));
   if (extra[query.get('action')]) return extra[query.get('action')](query);
   return { user_info: { auth: 1, status: 'Active', allowed_output_formats: ['m3u8', 'ts'] } };
 }
