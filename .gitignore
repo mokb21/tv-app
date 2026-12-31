@@ -1,0 +1,7 @@
+app/js/account.local.js
+dev/media/
+*.wgt
+.DS_Store
+.vscode/
+.remember/
+dist/

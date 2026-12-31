@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920">
+  <title>Live TV</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="screen-loading">
+  <div id="video"></div>
+
+  <section id="loading"><div class="spinner"></div></section>
+
+  <section id="setup">
+    <h1>Live TV</h1>
+    <p>Enter the details from your provider. You can also type the full M3U link in the first field.</p>
+    <div class="field" data-field><label for="server">Server or M3U link</label><input id="server" type="text" autocomplete="off" spellcheck="false"></div>
+    <div class="field" data-field><label for="username">Username</label><input id="username" type="text" autocomplete="off" spellcheck="false"></div>
+    <div class="field" data-field><label for="password">Password</label><input id="password" type="password" autocomplete="off"></div>
+    <div class="button" data-field id="connect">Connect</div>
+    <p id="setup-message"></p>
+  </section>
+
+  <section id="browse">
+    <div class="column" id="categories"></div>
+    <div class="column" id="channels"></div>
+    <div id="browse-message"></div>
+    <footer>OK: watch &nbsp;·&nbsp; Left / Right: switch column &nbsp;·&nbsp; Channel +/−: jump a page &nbsp;·&nbsp; Back: exit</footer>
+  </section>
+
+  <section id="player">
+    <div id="player-status"><div class="spinner"></div><span id="player-text"></span></div>
+    <div id="banner"><span id="banner-number"></span><span id="banner-name" dir="auto"></span></div>
+  </section>
+
+  <div id="toast"></div>
+
+  <script src="$WEBAPIS/webapis/webapis.js"></script>
+  <script src="js/account.local.js"></script>
+  <script src="js/xtream.js"></script>
+  <script src="js/list.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
