@@ -15,9 +15,10 @@ if (!existsSync(join(media, 'clip.m3u8'))) {
     '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-g', '50', '-c:a', 'aac', '-f', 'hls', '-hls_time', '4', '-hls_playlist_type', 'vod', join(media, 'clip.m3u8')]);
 }
 
-const channel = (id, name) => ({ stream_id: id, name, stream_icon: `http://localhost:${port}/icon.png` });
+const channel = (id, name) => ({ stream_id: id, name, stream_icon: id % 5 === 0 ? '' : `http://localhost:${port}/logo/${id}.svg` });
 const streams = {
-  1: [channel(1, 'Test News'), channel(2, 'قناة الاختبار'), channel(404, 'Broken channel'), channel(4, 'Test Sport')],
+  1: [channel(1, 'Test News'), channel(2, 'قناة الاختبار'), channel(404, 'Broken channel'), channel(4, 'Test Sport'), channel(5, 'Without a logo'),
+    ...['Nature HD', 'أفلام الاختبار', 'Kids Test', 'Music Test', 'A channel with a very long name that does not fit on one line of the list, even on a wide TV', 'Drama Test', 'Documentary Test'].map((name, i) => channel(11 + i, name))],
   2: Array.from({ length: 5000 }, (_, i) => channel(1000 + i, `Channel ${i + 1}`)),
   3: [],
 };
@@ -39,6 +40,8 @@ function sendFile(response, base, path) {
 createServer((request, response) => {
   const url = new URL(request.url, `http://localhost:${port}`);
   if (url.pathname === '/player_api.php') return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(api(url.searchParams)));
+  const logo = /^\/logo\/(\d+)\.svg$/.exec(url.pathname);
+  if (logo) return response.writeHead(200, { 'Content-Type': 'image/svg+xml' }).end(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 48" width="84" height="48"><circle cx="24" cy="24" r="20" fill="hsl(${(logo[1] * 67) % 360} 75% 60%)"/><rect x="38" y="10" width="40" height="28" rx="8" fill="hsl(${(logo[1] * 67 + 40) % 360} 80% 70%)"/></svg>`);
   const live = /^\/live\/demo\/demo\/(.+)$/.exec(url.pathname);
   if (live) return /^404\./.test(live[1]) ? response.writeHead(404).end() : sendFile(response, media, /^\d+\.m3u8$/.test(live[1]) ? 'clip.m3u8' : live[1]);
   sendFile(response, app, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname));

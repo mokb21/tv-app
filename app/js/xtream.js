@@ -19,6 +19,12 @@
     };
   }
 
+  function unreachable(message) {
+    var error = new Error(message);
+    error.unreachable = true;
+    return error;
+  }
+
   function requestJson(url) {
     return new Promise(function (resolve, reject) {
       var xhr = new XMLHttpRequest();
@@ -33,8 +39,8 @@
           reject(new Error('The server sent an answer the app cannot read.'));
         }
       };
-      xhr.onerror = function () { reject(new Error('Cannot reach the server. Check the address and the network.')); };
-      xhr.ontimeout = function () { reject(new Error('The server took too long to answer.')); };
+      xhr.onerror = function () { reject(unreachable('Cannot reach the server. Check the address and the network.')); };
+      xhr.ontimeout = function () { reject(unreachable('The server took too long to answer.')); };
       xhr.send();
     });
   }

@@ -3,18 +3,25 @@
 
   var ACCOUNT_KEY = 'account';
   var LAST_KEY = 'last';
-  var VISIBLE_ROWS = 10;
-  var BANNER_MS = 4000;
+  var VISIBLE_ROWS = 9;
+  var BANNER_MS = 5000;
+  var TOAST_MS = 2500;
+  var CLOCK_MS = 5000;
   var ZAP_DELAY_MS = 350;
-  var LOGO_DELAY_MS = 250;
+  var LOGO_DELAY_MS = 200;
   var CATEGORY_DELAY_MS = 400;
-  var EXIT_WINDOW_MS = 3000;
+  var START_RETRIES = 4;
+  var START_RETRY_MS = 2500;
+  var FAVOURITES = { id: 'favourites', name: 'Favourites' };
   var CHANGE_ACCOUNT = { id: 'change-account', name: 'Change account' };
+
+  var STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.8l2.85 5.8 6.4.92-4.63 4.5 1.1 6.38L12 17.4l-5.72 3 1.1-6.38-4.63-4.5 6.4-.92z"/></svg>';
 
   var KEYS = {
     13: 'ok', 37: 'left', 38: 'up', 39: 'right', 40: 'down',
     10009: 'back', 27: 'back', 8: 'back',
     427: 'channelUp', 33: 'channelUp', 428: 'channelDown', 34: 'channelDown',
+    405: 'yellow', 89: 'yellow',
     65376: 'done', 65385: 'cancel'
   };
 
@@ -23,16 +30,17 @@
 
   var screen = 'loading';
   var client = null;
+  var favourites = null;
+  var logos = {};
+  var starFocused = false;
+  var exitArmed = false;
   var last = load(LAST_KEY) || {};
   var activeColumn = 'categories';
   var loadedCategory = null;
   var categoryRequest = 0;
   var timers = {};
 
-  var categories = List.createList($('categories'), VISIBLE_ROWS, function (row, item) {
-    row.dir = 'auto';
-    row.textContent = item.name;
-  });
+  var categories = List.createList($('categories'), VISIBLE_ROWS, renderCategory);
   var channels = List.createList($('channels'), VISIBLE_ROWS, renderChannel);
   var player = Player.createPlayer(
     avplay ? Player.avplayBackend(avplay, $('video')) : Player.html5Backend($('video')),
@@ -57,32 +65,68 @@
     document.body.className = 'screen-' + name;
   }
 
+  function child(parent, className, text) {
+    var element = document.createElement('span');
+    element.className = className;
+    if (text !== undefined) element.textContent = text;
+    parent.appendChild(element);
+    return element;
+  }
+
+  function renderCategory(row, item) {
+    if (item === FAVOURITES) child(row, 'badge is-favourite').innerHTML = STAR;
+    child(row, 'name', item.name).dir = 'auto';
+    if (item === FAVOURITES) child(row, 'count', favourites.count());
+  }
+
   function renderChannel(row, item) {
-    var number = document.createElement('span');
-    number.className = 'number';
-    number.textContent = item.number;
-    var logo = document.createElement('span');
-    logo.className = 'logo';
-    logo.setAttribute('data-logo', item.logo);
-    var name = document.createElement('bdi');
-    name.textContent = item.name;
-    row.appendChild(number);
-    row.appendChild(logo);
-    row.appendChild(name);
+    child(row, 'number', item.number);
+    renderLogo(child(row, 'logo'), item);
+    child(row, 'name', item.name).dir = 'auto';
+    child(row, 'star' + (favourites.has(item) ? ' is-favourite' : '')).innerHTML = STAR;
+  }
+
+  function renderLogo(element, channel) {
+    var ready = logos[channel.logo];
+    var initial = /[A-Za-z0-9\u0600-\u06FF]/.exec(channel.name);
+    element.style.backgroundImage = ready ? 'url("' + ready + '")' : '';
+    element.textContent = ready || !initial ? '' : initial[0].toUpperCase();
+    element.setAttribute('data-logo', channel.logo);
+    element.channel = channel;
+  }
+
+  function loadLogo(url) {
+    if (url in logos || !/^https?:\/\//i.test(url)) return;
+    logos[url] = '';
+    var image = new Image();
+    image.onload = function () {
+      logos[url] = image.src.replace(/"/g, '%22');
+      var elements = document.querySelectorAll('[data-logo]');
+      for (var i = 0; i < elements.length; i++) {
+        if (elements[i].channel.logo === url) renderLogo(elements[i], elements[i].channel);
+      }
+    };
+    image.src = url;
   }
 
   function loadLogosSoon() {
     later('logos', function () {
-      var logos = document.querySelectorAll('#channels [data-logo]');
-      for (var i = 0; i < logos.length; i++) {
-        var url = logos[i].getAttribute('data-logo');
-        if (/^https?:\/\//i.test(url)) logos[i].style.backgroundImage = 'url("' + encodeURI(decodeSafe(url)).replace(/"/g, '%22') + '")';
-      }
+      var elements = document.querySelectorAll('[data-logo]');
+      for (var i = 0; i < elements.length; i++) loadLogo(elements[i].getAttribute('data-logo'));
     }, LOGO_DELAY_MS);
   }
 
-  function decodeSafe(url) {
-    try { return decodeURI(url); } catch (e) { return url; }
+  function showToast(text) {
+    $('toast').textContent = text;
+    $('toast').classList.add('visible');
+    later('toast', function () { $('toast').classList.remove('visible'); }, TOAST_MS);
+  }
+
+  function showClock() {
+    var now = new Date();
+    var text = now.getHours() + ':' + ('0' + now.getMinutes()).slice(-2);
+    var clocks = document.querySelectorAll('[data-clock]');
+    for (var i = 0; i < clocks.length; i++) clocks[i].textContent = text;
   }
 
   /* Setup */
@@ -137,9 +181,10 @@
     connect(account);
   }
 
-  function connect(account) {
+  function connect(account, retries) {
     connecting = true;
     client = Xtream.createClient(account);
+    favourites = Favourites.createFavourites(localStorage, account);
     client.login().then(function () {
       return client.categories();
     }).then(function (items) {
@@ -148,6 +193,10 @@
       openBrowse(items);
     }).catch(function (error) {
       connecting = false;
+      if (error.unreachable && retries) {
+        later('connect', function () { connect(account, retries - 1); }, START_RETRY_MS);
+        return;
+      }
       openSetup(error.message);
       $('server').value = account.server;
       $('username').value = account.username;
@@ -159,12 +208,19 @@
 
   function indexOfId(items, id) {
     for (var i = 0; i < items.length; i++) if (items[i].id === id) return i;
-    return 0;
+    return -1;
+  }
+
+  function startCategory(items) {
+    var remembered = indexOfId(items, last.category);
+    if (remembered > 0) return remembered;
+    return favourites.count() ? 0 : 1;
   }
 
   function openBrowse(items) {
+    var all = [FAVOURITES].concat(items, CHANGE_ACCOUNT);
     loadedCategory = null;
-    categories.setItems(items.concat(CHANGE_ACCOUNT), indexOfId(items, last.category));
+    categories.setItems(all, startCategory(all));
     show('browse');
     setColumn('categories');
     loadChannels();
@@ -174,27 +230,73 @@
     activeColumn = name;
     categories.setActive(name === 'categories');
     channels.setActive(name === 'channels');
+    focusStar(false);
+  }
+
+  function focusStar(focused) {
+    starFocused = focused;
+    $('channels').classList.toggle('on-star', focused);
+  }
+
+  function showMessage(text, withStar) {
+    $('browse-text').textContent = text;
+    $('browse-message').className = (text ? 'visible' : '') + (withStar ? ' with-star' : '');
+  }
+
+  function showPosition() {
+    $('channel-position').textContent = channels.size() ? channels.position() + ' of ' + channels.size() : '';
+  }
+
+  function setChannels(items) {
+    channels.setItems(items, indexOfId(items, last.channel));
+    showPosition();
+    loadLogosSoon();
+  }
+
+  function clearChannels() {
+    categoryRequest++;
+    loadedCategory = null;
+    setChannels([]);
+    showMessage('');
+    $('channel-title').textContent = categories.current() === CHANGE_ACCOUNT ? '' : categories.current().name;
   }
 
   function loadChannels() {
     var category = categories.current();
-    var request = ++categoryRequest;
-    loadedCategory = null;
-    channels.setItems([]);
-    if (category === CHANGE_ACCOUNT) {
-      $('browse-message').textContent = 'Press OK to sign in with another account.';
-      return;
-    }
-    $('browse-message').textContent = 'Loading…';
+    clearChannels();
+    if (category === CHANGE_ACCOUNT) return showMessage('Press OK to sign in with another account.');
+    if (category === FAVOURITES) return loadFavourites();
+    var request = categoryRequest;
+    showMessage('Loading…');
     client.channels(category.id).then(function (items) {
       if (request !== categoryRequest) return;
       loadedCategory = category;
-      $('browse-message').textContent = items.length ? '' : 'No channels in this category.';
-      channels.setItems(items, indexOfId(items, last.channel));
-      loadLogosSoon();
+      showMessage(items.length ? '' : 'No channels in this category.');
+      setChannels(items);
     }).catch(function (error) {
-      if (request === categoryRequest) $('browse-message').textContent = error.message + ' Press OK to try again.';
+      if (request === categoryRequest) showMessage(error.message + ' Press OK to try again.');
     });
+  }
+
+  function loadFavourites() {
+    loadedCategory = FAVOURITES;
+    setChannels(favourites.channels());
+    if (!favourites.count()) showMessage('No favourites yet. Press the yellow button on a channel, or go Right to its star.', true);
+  }
+
+  // A channel removed while Favourites is open stays listed until you leave, so a wrong press can be undone.
+  function leaveChannels() {
+    setColumn('categories');
+    if (loadedCategory === FAVOURITES) loadChannels();
+  }
+
+  function toggleFavourite() {
+    var channel = channels.current();
+    if (!channel) return;
+    var added = favourites.toggle(channel);
+    channels.render();
+    categories.render();
+    showToast(added ? 'Added to favourites' : 'Removed from favourites');
   }
 
   function handleBrowseKey(key) {
@@ -204,10 +306,7 @@
 
   function moveCategory(delta) {
     categories.move(delta);
-    categoryRequest++;
-    loadedCategory = null;
-    channels.setItems([]);
-    $('browse-message').textContent = '';
+    clearChannels();
     later('category', loadChannels, CATEGORY_DELAY_MS);
   }
 
@@ -231,6 +330,7 @@
 
   function moveChannel(delta) {
     channels.move(delta);
+    showPosition();
     loadLogosSoon();
   }
 
@@ -239,7 +339,10 @@
     if (key === 'down') moveChannel(1);
     if (key === 'channelUp') moveChannel(-VISIBLE_ROWS);
     if (key === 'channelDown') moveChannel(VISIBLE_ROWS);
-    if (key === 'left' || key === 'back') setColumn('categories');
+    if (key === 'yellow' || (key === 'ok' && starFocused)) return toggleFavourite();
+    if (key === 'right') focusStar(true);
+    if (key === 'left' && starFocused) return focusStar(false);
+    if (key === 'left' || key === 'back') leaveChannels();
     if (key === 'ok') {
       show('player');
       setScreenSaver(false);
@@ -265,12 +368,21 @@
     later('zap', playCurrent, ZAP_DELAY_MS);
   }
 
-  function showBanner() {
+  function showBanner(canToggle) {
     var channel = channels.current();
-    $('banner-number').textContent = channel.number;
+    var favourite = favourites.has(channel);
+    renderLogo($('banner-logo'), channel);
+    loadLogosSoon();
     $('banner-name').textContent = channel.name;
-    $('banner').classList.add('visible');
-    later('banner', function () { $('banner').classList.remove('visible'); }, BANNER_MS);
+    $('banner-category').textContent = channel.number + '  ·  ' + loadedCategory.name;
+    $('banner-star').classList.toggle('is-favourite', favourite);
+    $('banner-favourite-text').textContent = favourite ? 'Remove from favourites' : 'Add to favourites';
+    $('banner').className = 'visible' + (canToggle ? ' can-toggle' : '');
+    later('banner', hideBanner, BANNER_MS);
+  }
+
+  function hideBanner() {
+    $('banner').className = '';
   }
 
   function showPlayerState(state) {
@@ -286,12 +398,21 @@
     if (key === 'down' || key === 'channelDown') zap(-1);
     if (key === 'ok') {
       if ($('player-status').getAttribute('data-state') === 'error') playCurrent();
-      else showBanner();
+      else if ($('banner').classList.contains('can-toggle')) toggleInPlayer();
+      else showBanner(true);
     }
+    if (key === 'left') showBanner(true);
+    if (key === 'yellow') toggleInPlayer();
     if (key === 'back') closePlayer();
   }
 
+  function toggleInPlayer() {
+    toggleFavourite();
+    showBanner(true);
+  }
+
   function closePlayer() {
+    hideBanner();
     clearTimeout(timers.zap);
     player.stop();
     setScreenSaver(true);
@@ -308,13 +429,13 @@
   /* App */
 
   function confirmExit() {
-    if ($('toast').classList.contains('visible')) {
+    if (exitArmed) {
       if (window.tizen) window.tizen.application.getCurrentApplication().exit();
       return;
     }
-    $('toast').textContent = 'Press Back again to exit';
-    $('toast').classList.add('visible');
-    later('toast', function () { $('toast').classList.remove('visible'); }, EXIT_WINDOW_MS);
+    exitArmed = true;
+    later('exit', function () { exitArmed = false; }, TOAST_MS);
+    showToast('Press Back again to exit');
   }
 
   document.addEventListener('keydown', function (event) {
@@ -345,12 +466,17 @@
   });
 
   if (window.tizen && window.tizen.tvinputdevice) {
-    ['ChannelUp', 'ChannelDown'].forEach(function (name) {
+    ['ChannelUp', 'ChannelDown', 'ColorF2Yellow'].forEach(function (name) {
       try { window.tizen.tvinputdevice.registerKey(name); } catch (e) { /* this remote has no such key */ }
     });
   }
 
+  var stars = document.querySelectorAll('[data-star]');
+  for (var i = 0; i < stars.length; i++) stars[i].innerHTML = STAR;
+  showClock();
+  setInterval(showClock, CLOCK_MS);
+
   var saved = load(ACCOUNT_KEY) || (window.DEFAULT_ACCOUNT && Xtream.normalizeAccount(window.DEFAULT_ACCOUNT));
-  if (saved && saved.server && saved.username && saved.password) connect(saved);
+  if (saved && saved.server && saved.username && saved.password) connect(saved, START_RETRIES);
   else openSetup();
 })();

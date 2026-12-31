@@ -49,6 +49,7 @@
       render: render,
       current: function () { return items[index]; },
       size: function () { return items.length; },
+      position: function () { return items.length ? index + 1 : 0; },
       setActive: function (active) { element.classList.toggle('active', active); }
     };
   }

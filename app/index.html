@@ -12,25 +12,48 @@
   <section id="loading"><div class="spinner"></div></section>
 
   <section id="setup">
-    <h1>Live TV</h1>
-    <p>Enter the details from your provider. You can also type the full M3U link in the first field.</p>
-    <div class="field" data-field><label for="server">Server or M3U link</label><input id="server" type="text" autocomplete="off" spellcheck="false"></div>
-    <div class="field" data-field><label for="username">Username</label><input id="username" type="text" autocomplete="off" spellcheck="false"></div>
-    <div class="field" data-field><label for="password">Password</label><input id="password" type="password" autocomplete="off"></div>
-    <div class="button" data-field id="connect">Connect</div>
-    <p id="setup-message"></p>
+    <div class="brand"><span class="brand-mark"></span>Live TV</div>
+    <div class="card">
+      <h1>Sign in</h1>
+      <p>Use the details from your provider, or put the full M3U link in the first field.</p>
+      <div class="field" data-field><label for="server">Server or M3U link</label><input id="server" type="text" autocomplete="off" spellcheck="false"></div>
+      <div class="field" data-field><label for="username">Username</label><input id="username" type="text" autocomplete="off" spellcheck="false"></div>
+      <div class="field" data-field><label for="password">Password</label><input id="password" type="password" autocomplete="off"></div>
+      <div class="button" data-field id="connect">Connect</div>
+      <p id="setup-message"></p>
+    </div>
   </section>
 
   <section id="browse">
+    <header>
+      <div class="brand"><span class="brand-mark"></span>Live TV</div>
+      <div class="clock" data-clock></div>
+    </header>
+    <div class="heading" id="category-heading">Categories</div>
+    <div class="heading" id="channel-heading"><span id="channel-title" dir="auto"></span><span id="channel-position"></span></div>
     <div class="column" id="categories"></div>
     <div class="column" id="channels"></div>
-    <div id="browse-message"></div>
-    <footer>OK: watch &nbsp;·&nbsp; Left / Right: switch column &nbsp;·&nbsp; Channel +/−: jump a page &nbsp;·&nbsp; Back: exit</footer>
+    <div id="browse-message"><span class="message-star" data-star></span><p id="browse-text"></p></div>
+    <footer>
+      <span class="hint"><b class="key">OK</b>Watch</span>
+      <span class="hint"><b class="key key-dots"><i></i><i></i><i></i><i></i></b><b class="key key-yellow"></b>Favourite</span>
+      <span class="hint"><b class="key">CH ±</b>Next page</span>
+      <span class="hint"><b class="key">Back</b>Go back</span>
+    </footer>
   </section>
 
   <section id="player">
     <div id="player-status"><div class="spinner"></div><span id="player-text"></span></div>
-    <div id="banner"><span id="banner-number"></span><span id="banner-name" dir="auto"></span></div>
+    <div id="banner">
+      <span id="banner-star" data-star></span>
+      <span class="logo" id="banner-logo"></span>
+      <div class="banner-text">
+        <div id="banner-name" dir="auto"></div>
+        <div id="banner-category" dir="auto"></div>
+      </div>
+      <div id="banner-hint" class="hint"><b class="key">OK</b><span id="banner-favourite-text"></span></div>
+      <div class="clock" data-clock></div>
+    </div>
   </section>
 
   <div id="toast"></div>
@@ -38,6 +61,7 @@
   <script src="$WEBAPIS/webapis/webapis.js"></script>
   <script src="js/account.local.js"></script>
   <script src="js/xtream.js"></script>
+  <script src="js/favourites.js"></script>
   <script src="js/list.js"></script>
   <script src="js/player.js"></script>
   <script src="js/app.js"></script>
