@@ -20,12 +20,38 @@
       delete entries[ids[0]];
     }
 
+    function write() {
+      dropOldest();
+      storage.setItem(key, JSON.stringify(entries));
+    }
+
     return {
       save: function (id, position, duration, now) {
         if (!duration) return;
         entries[id] = { position: Math.floor(position), duration: Math.floor(duration), at: now };
-        dropOldest();
-        storage.setItem(key, JSON.stringify(entries));
+        write();
+      },
+      saveSeries: function (id, episodes, now) {
+        var self = this;
+        if (!episodes.some(function (episode) { return entries['episode:' + episode.id]; })) return;
+        var episode = episodes[self.nextEpisode(episodes)];
+        entries['series:' + id] = { episode: episode.id, season: episode.season, number: episode.number, at: now };
+        write();
+      },
+      stoppedAt: function (type, id) {
+        var series = type === 'series' ? entries['series:' + id] : null;
+        if (type === 'series' && !series) return null;
+        var videoId = series ? 'episode:' + series.episode : 'movie:' + id;
+        var done = this.isDone(videoId);
+        var position = this.resumeAt(videoId);
+        if (!series && !done && !position) return null;
+        return {
+          done: done,
+          position: position,
+          fraction: done ? 1 : position ? this.fraction(videoId) : 0,
+          season: series && series.season,
+          number: series && series.number
+        };
       },
       isDone: function (id) {
         var entry = entries[id];
