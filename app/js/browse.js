@@ -5,7 +5,8 @@
   var GRID_COLUMNS = 5;
   var GRID_ROWS = 2;
   var CATEGORY_DELAY_MS = 400;
-  var SEARCH_LABELS = { live: 'liveSearch', movies: 'moviesSearch', series: 'seriesSearch' };
+  var SEARCH_LABELS = { live: 'liveSearch', movies: 'moviesSearch', series: 'seriesSearch', radio: 'radioSearch' };
+  var OK_LABELS = { live: 'watch', movies: 'open', series: 'open', radio: 'listen' };
   var SEARCH = { id: 'search', label: 'search', icon: 'search' };
   var FAVOURITES = { id: 'favourites', label: 'favourites', icon: 'star' };
 
@@ -52,6 +53,8 @@
       if (favourites().has(item)) Ui.child(tile, 'tile-star is-favourite').innerHTML = Ui.icon('star');
       Ui.name(tile, item.name);
     }
+
+    function isList() { return type === 'live' || type === 'radio'; }
 
     function lastKey() { return type === 'live' ? 'last' : 'last:' + type; }
 
@@ -209,10 +212,10 @@
 
     function openItem() {
       remember();
-      if (type !== 'live') return app.open('details', { type: type, item: items.current() });
+      if (!isList()) return app.open('details', { type: type, item: items.current() });
       app.open('watch', {
         live: true,
-        type: 'live',
+        type: type,
         item: items.current,
         urls: function () { return app.client.channelUrls(items.current()); },
         subtitle: function () { return items.current().number + '  ·  ' + categoryName(loadedCategory); },
@@ -269,13 +272,13 @@
       show: function (options) {
         type = options.type;
         query = '';
-        items = type === 'live' ? channels : grid;
+        items = isList() ? channels : grid;
         channels.setItems([]);
         grid.setItems([]);
-        $('browse').className = type === 'live' ? 'as-list' : 'as-grid';
+        $('browse').className = isList() ? 'as-list' : 'as-grid';
         $('browse-section').textContent = app.t(type);
         $('search-label').textContent = app.t(SEARCH_LABELS[type]);
-        $('browse-ok').textContent = app.t(type === 'live' ? 'watch' : 'open');
+        $('browse-ok').textContent = app.t(OK_LABELS[type]);
         setColumn('categories');
         loadCategories(options.search);
       },
@@ -302,7 +305,7 @@
         if (column === 'categories') return categoryKey(key);
         if (key === 'back') return leaveItems();
         if (key === 'yellow') return toggleFavourite();
-        if (type === 'live') channelKey(key);
+        if (isList()) channelKey(key);
         else gridKey(key);
       }
     };

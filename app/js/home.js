@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var SECTIONS = ['live', 'movies', 'series'];
+  var SECTIONS = ['live', 'movies', 'series', 'radio'];
 
   Screens.home = function (app) {
     var cards = document.querySelectorAll('[data-section]');

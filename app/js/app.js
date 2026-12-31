@@ -6,9 +6,11 @@
   var THEME_KEY = 'theme';
   var CLOCK_MS = 5000;
   var EXIT_WINDOW_MS = 2500;
+  var LOCK_TICK_SECONDS = 10;
+  var AWAY_MS = 60000;
   var START_RETRIES = 4;
   var START_RETRY_MS = 2500;
-  var REMOTE_KEYS = ['ChannelUp', 'ChannelDown', 'ColorF2Yellow', 'ColorF3Blue', 'MediaPlayPause', 'MediaPlay', 'MediaPause'];
+  var REMOTE_KEYS = ['ChannelUp', 'ChannelDown', 'ColorF2Yellow', 'ColorF3Blue', 'MediaPlayPause', 'MediaPlay', 'MediaPause', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
   var BACKSPACE = 8;
   var KEYS = {
@@ -19,12 +21,14 @@
     10252: 'playPause', 415: 'playPause', 19: 'playPause', 32: 'playPause',
     65376: 'done', 65385: 'cancel'
   };
+  for (var digit = 0; digit < 10; digit++) KEYS[48 + digit] = KEYS[96 + digit] = String(digit);
   var MIRRORED = { left: 'right', right: 'left' };
 
   var i18n = I18n.createI18n(load(LANGUAGE_KEY), navigator.language);
   var screens = {};
   var current = 'loading';
   var exitArmed = false;
+  var hiddenAt = 0;
   var light = load(THEME_KEY) === 'light';
 
   var app = {
@@ -34,6 +38,7 @@
     account: null,
     client: null,
     favourites: {},
+    lock: Lock.createLock(localStorage),
     progress: null,
 
     open: function (name, options) {
@@ -74,6 +79,11 @@
       applyTheme();
       screens.settings.translate();
     },
+    lockNow: function () {
+      app.lock.lock();
+      app.open('home');
+      lockIfNeeded();
+    },
     connect: connect,
     confirmExit: function () {
       if (exitArmed) {
@@ -99,6 +109,31 @@
     document.body.className = 'screen-' + name;
   }
 
+  function lockIfNeeded() {
+    if (!app.lock.isLocked() || current === 'loading' || current === 'pin') return;
+    var input = document.activeElement;
+    if (input && input.tagName === 'INPUT') {
+      input.blur();
+      screens[current].stopEditing(input, false);
+    }
+    if (current === 'watch') screens.watch.leave();
+    var previous = current;
+    app.open('pin', {
+      locked: true,
+      done: function () {
+        app.lock.start(app.lock.minutes());
+        reveal(previous);
+      }
+    });
+  }
+
+  function countTime() {
+    if (document.hidden || current === 'pin') return;
+    var warning = app.lock.tick(LOCK_TICK_SECONDS);
+    if (warning) Ui.toast(i18n.t('timeLeft', { count: warning }));
+    lockIfNeeded();
+  }
+
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
   }
@@ -117,12 +152,13 @@
       app.account = account;
       app.client = client;
       app.progress = Progress.createProgress(localStorage, account);
-      ['live', 'movies', 'series'].forEach(function (type) {
+      ['live', 'movies', 'series', 'radio'].forEach(function (type) {
         app.favourites[type] = Favourites.createFavourites(localStorage, account, type);
       });
       screens.browse.reset();
       screens.home.reset();
       app.open('home');
+      lockIfNeeded();
     }).catch(function (error) {
       var offline = error.code === 'errorUnreachable' || error.code === 'errorTimeout';
       if (offline && retries) {
@@ -130,6 +166,7 @@
         return;
       }
       app.open('setup', { account: account, error: app.errorText(error) });
+      lockIfNeeded();
     });
   }
 
@@ -152,6 +189,11 @@
   });
 
   document.addEventListener('visibilitychange', function () {
+    if (document.hidden) hiddenAt = Date.now();
+    else if (app.lock.asksAtStart() && Date.now() - hiddenAt > AWAY_MS) {
+      app.lock.lock();
+      lockIfNeeded();
+    }
     if (current === 'watch') screens.watch.visibility(document.hidden);
   });
 
@@ -162,13 +204,18 @@
   }
 
   applyTheme();
+  if (app.lock.asksAtStart()) app.lock.lock();
   Object.keys(Screens).forEach(function (name) { screens[name] = Screens[name](app); });
   Ui.each('[data-icon]', function (element) { element.innerHTML = Ui.icon(element.getAttribute('data-icon')); });
   applyLanguage();
   Ui.showClock();
   setInterval(Ui.showClock, CLOCK_MS);
+  setInterval(countTime, LOCK_TICK_SECONDS * 1000);
 
   var saved = load(ACCOUNT_KEY) || (window.DEFAULT_ACCOUNT && Xtream.normalizeAccount(window.DEFAULT_ACCOUNT));
   if (saved && saved.server && saved.username && saved.password) connect(saved, START_RETRIES);
-  else app.open('setup');
+  else {
+    app.open('setup');
+    lockIfNeeded();
+  }
 })();

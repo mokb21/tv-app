@@ -37,6 +37,7 @@
       <div class="section-card card-live" data-section><span class="section-icon" data-icon="live"></span><h2 data-text="live"></h2><p data-text="liveHelp"></p></div>
       <div class="section-card card-movies" data-section><span class="section-icon" data-icon="movies"></span><h2 data-text="movies"></h2><p data-text="moviesHelp"></p></div>
       <div class="section-card card-series" data-section><span class="section-icon" data-icon="series"></span><h2 data-text="series"></h2><p data-text="seriesHelp"></p></div>
+      <div class="section-card card-radio" data-section><span class="section-icon" data-icon="radio"></span><h2 data-text="radio"></h2><p data-text="radioHelp"></p></div>
     </div>
     <footer>
       <span class="hint"><b class="key">OK</b><span data-text="open"></span></span>
@@ -46,7 +47,7 @@
 
   <section id="settings">
     <header>
-      <div class="page-title" data-text="settings"></div>
+      <div class="page-title" id="settings-title"></div>
       <div class="clock" data-clock></div>
     </header>
     <div class="column" id="settings-list"></div>
@@ -54,6 +55,13 @@
       <span class="hint"><b class="key">OK</b><span data-text="open"></span></span>
       <span class="hint"><b class="key key-icon" data-icon="back"></b><span data-text="goBack"></span></span>
     </footer>
+  </section>
+
+  <section id="pin">
+    <h1 id="pin-title"></h1>
+    <p id="pin-message"></p>
+    <div id="pin-dots" dir="ltr"><i></i><i></i><i></i><i></i></div>
+    <div id="pin-pad" dir="ltr"></div>
   </section>
 
   <section id="browse">
@@ -95,6 +103,7 @@
   </section>
 
   <section id="watch">
+    <div id="radio-art"><span class="logo" id="radio-logo"></span><div class="sound"><i></i><i></i><i></i><i></i><i></i></div></div>
     <div id="player-status"><div class="spinner"></div><span id="player-text"></span></div>
     <div id="banner">
       <span id="banner-star" data-icon="star"></span>
@@ -137,12 +146,14 @@
   <script src="js/favourites.js"></script>
   <script src="js/progress.js"></script>
   <script src="js/search.js"></script>
+  <script src="js/lock.js"></script>
   <script src="js/list.js"></script>
   <script src="js/player.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/setup.js"></script>
   <script src="js/home.js"></script>
   <script src="js/settings.js"></script>
+  <script src="js/pin.js"></script>
   <script src="js/browse.js"></script>
   <script src="js/details.js"></script>
   <script src="js/watch.js"></script>

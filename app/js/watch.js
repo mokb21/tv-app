@@ -5,6 +5,7 @@
   var ZAP_DELAY_MS = 350;
   var SEEK_DELAY_MS = 600;
   var TICK_MS = 1000;
+  var FAILED_TEXTS = { live: 'channelFailed', radio: 'radioFailed', movies: 'videoFailed', series: 'videoFailed' };
   var SAVE_EVERY_TICKS = 10;
 
   Screens.watch = function (app) {
@@ -37,8 +38,9 @@
       state = next;
       var failed = state === 'error';
       $('player-status').className = (state === 'playing' ? '' : 'visible') + (failed ? ' error' : '');
-      $('player-text').textContent = failed ? app.t(source.live ? 'channelFailed' : 'videoFailed') : state === 'retrying' ? app.t('reconnecting') : '';
+      $('player-text').textContent = failed ? app.t(FAILED_TEXTS[source.type]) : state === 'retrying' ? app.t('reconnecting') : '';
       $('watch').classList.toggle('no-video', failed || state === 'retrying');
+      $('watch').classList.toggle('is-playing', state === 'playing');
       $('player-status').setAttribute('data-state', state);
     }
 
@@ -94,20 +96,23 @@
     }
 
     function showBar(canToggle) {
-      if (source.live) showBanner(canToggle);
+      if (source.live) showBanner(canToggle || isRadio());
       else {
         $('timeline-name').textContent = source.item().name;
         $('timeline-subtitle').textContent = source.subtitle();
         showTimeline();
         $('timeline').className = 'visible';
       }
-      if (paused) Ui.cancel('bar');
+      if (paused || isRadio()) Ui.cancel('bar');
       else Ui.later('bar', hideBar, BAR_MS);
     }
 
+    function isRadio() { return source.type === 'radio'; }
+
     function showBanner(canToggle) {
       var channel = source.item();
-      var favourite = app.favourites.live.has(channel);
+      if (isRadio()) Ui.image($('radio-logo'), channel.logo, channel.name);
+      var favourite = app.favourites[source.type].has(channel);
       Ui.image($('banner-logo'), channel.logo, channel.name);
       Ui.loadImagesSoon();
       $('banner-name').textContent = channel.name;
@@ -207,6 +212,7 @@
         clearInterval(ticker);
         if (!source.live) ticker = setInterval(tick, TICK_MS);
         hideBar();
+        $('watch').classList.toggle('is-radio', isRadio());
         setScreenSaver(false);
         start();
         showBar();
@@ -218,6 +224,7 @@
         if (source.live) liveKey(key);
         else fileKey(key);
       },
+      leave: leave,
       visibility: function (hidden) {
         if (hidden) stop();
         else start();

@@ -1,7 +1,7 @@
 # Live TV
 
-A small player for Samsung TVs (2018 and later) with channels, movies and series. It signs in to an Xtream-type IPTV account.
-The app is in English and Arabic; it starts in the TV's language, and Settings has a switch. Settings also has a dark and a light theme.
+A small player for Samsung TVs (2018 and later) with channels, movies, series and radio. It signs in to an Xtream-type IPTV account.
+The app is in English and Arabic; it starts in the TV's language, and Settings has a switch. Settings also has a dark and a light theme, and a child lock: a PIN to open the app and a time limit.
 
 ## Try it on the Mac
 
@@ -9,7 +9,7 @@ The app is in English and Arabic; it starts in the TV's language, and Settings h
 - [ ] Open http://localhost:5599 and sign in with server `localhost:5599`, username `demo`, password `demo`
 - [ ] Use the arrow keys, Enter (OK), Escape (Back), Page Up / Page Down (Channel + / −), Y (yellow button), B (blue button)
 - [ ] In the channel list, Right moves to a channel's star. While watching, Enter or Left opens the bar with the star
-- [ ] The blue button searches all channels, movies or series
+- [ ] The blue button searches all channels, movies, series or stations
 - [ ] In a movie or episode, Enter pauses, Left / Right skip, and the app remembers where you stopped
 
 `npm test` runs the unit tests.
