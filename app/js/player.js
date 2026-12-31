@@ -7,7 +7,7 @@
   var STABLE_MS = 10000;
 
   // Backends only open and close a URL. Retries, format fallback and stall detection live here.
-  function createPlayer(backend, onState) {
+  function createPlayer(backend, onState, onSubtitle) {
     var session = 0;
     var timer = null;
     var paused = false;
@@ -35,8 +35,8 @@
         var playingSince = 0;
 
         function guard(callback) {
-          return function () {
-            if (current === session && !attemptDone) callback();
+          return function (first, second) {
+            if (current === session && !attemptDone) callback(first, second);
           };
         }
 
@@ -73,6 +73,7 @@
             stop();
             onState('ended');
           }),
+          onSubtitle: guard(function (text, duration) { if (onSubtitle) onSubtitle(text, duration); }),
           onFail: fail
         }, file ? file.startAt() : 0);
       }
@@ -102,6 +103,8 @@
     var object = document.createElement('object');
     object.type = 'application/avplayer';
     container.appendChild(object);
+    var area = [0, 0, 1920, 1080];
+    var TYPES = { AUDIO: 'audio', TEXT: 'subtitle' };
 
     function close() {
       try { avplay.stop(); } catch (e) { /* nothing was playing */ }
@@ -131,10 +134,11 @@
           avplay.setListener({
             onbufferingstart: function () { if (started) events.onBuffering(); },
             onbufferingcomplete: function () { if (started) events.onPlaying(); },
+            onsubtitlechange: function (duration, text) { events.onSubtitle(text, Number(duration)); },
             onstreamcompleted: events.onEnded,
             onerror: events.onFail
           });
-          avplay.setDisplayRect(0, 0, 1920, 1080);
+          avplay.setDisplayRect.apply(avplay, area);
           avplay.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX');
           avplay.prepareAsync(function () {
             if (!startAt) return begin();
@@ -149,6 +153,22 @@
       seek: function (position) { attempt(function () { avplay.seekTo(position); }); },
       time: function () {
         return attempt(function () { return { position: avplay.getCurrentTime(), duration: avplay.getDuration() }; });
+      },
+      setWindow: function (left, top, width, height) {
+        area = [left, top, width, height];
+        attempt(function () { avplay.setDisplayRect.apply(avplay, area); });
+      },
+      tracks: function () {
+        var tracks = attempt(function () { return avplay.getTotalTrackInfo(); }) || [];
+        return tracks.filter(function (track) { return TYPES[track.type]; }).map(function (track) {
+          var extra = attempt(function () { return JSON.parse(track.extra_info); }) || {};
+          return { type: TYPES[track.type], index: Number(track.index), language: extra.language || extra.track_lang || '' };
+        });
+      },
+      selectAudio: function (index) { attempt(function () { avplay.setSelectTrack('AUDIO', index); }); },
+      selectSubtitle: function (index) {
+        attempt(function () { avplay.setSilentSubtitle(index === null); });
+        if (index !== null) attempt(function () { avplay.setSelectTrack('TEXT', index); });
       },
       close: close
     };
@@ -184,6 +204,10 @@
       resume: function () { if (video) video.play(); },
       seek: function (position) { if (video) video.currentTime = position / 1000; },
       time: function () { return video && video.duration ? { position: video.currentTime * 1000, duration: video.duration * 1000 } : null; },
+      setWindow: function () { /* the container has the right size */ },
+      tracks: function () { return []; },
+      selectAudio: function () {},
+      selectSubtitle: function () {},
       close: close
     };
   }

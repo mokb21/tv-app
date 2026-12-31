@@ -1,7 +1,7 @@
 # Live TV
 
 A small player for Samsung TVs (2018 and later) with channels, movies, series and radio. It signs in to an Xtream-type IPTV account.
-The app is in English and Arabic; it starts in the TV's language, and Settings has a switch. Settings also has a dark and a light theme, a 24-hour or 12-hour clock, the weather in a city you choose (from [Open-Meteo](https://open-meteo.com)), the days left in the subscription, and a child lock: a PIN to open the app and a time limit.
+The app is in English and Arabic; it starts in the TV's language, and Settings has a switch. Settings also has a dark and a light theme, a 24-hour or 12-hour clock, the weather in a city you choose (from [Open-Meteo](https://open-meteo.com)), the days left in the subscription, a sleep timer, a switch for the channel preview, and a child lock: a PIN to open the app and a time limit.
 
 ## Try it on the Mac
 
@@ -10,7 +10,11 @@ The app is in English and Arabic; it starts in the TV's language, and Settings h
 - [ ] Use the arrow keys, Enter (OK), Escape (Back), Page Up / Page Down (Channel + / −), Y (yellow button), B (blue button)
 - [ ] In the channel list, Right moves to a channel's star. While watching, Enter or Left opens the bar with the star
 - [ ] The blue button searches all channels, movies, series or stations
-- [ ] In a movie or episode, Enter pauses, Left / Right skip, and the app remembers where you stopped
+- [ ] The highlighted channel plays in a small window; Enter makes it full screen
+- [ ] Channels show what is on now and next, if the provider has a TV guide
+- [ ] In a movie with more than one audio or subtitle track, Up opens the choice
+- [ ] In a movie or episode, Enter pauses, Left / Right skip, and the app remembers where you stopped.
+      Unfinished ones appear under Continue watching on the home page
 
 `npm test` runs the unit tests.
 

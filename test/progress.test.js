@@ -46,14 +46,47 @@ test('a movie cover shows where it stopped, or that it was watched', () => {
 test('a series cover shows the episode to continue', () => {
   const progress = setup();
   const episodes = [{ id: 'a', season: 1, number: 1 }, { id: 'b', season: 2, number: 1 }];
-  progress.saveSeries('9', episodes, 1);
+  progress.saveSeries({ id: '9' }, episodes);
   assert.equal(progress.stoppedAt('series', '9'), null);
   progress.save('episode:a', 60000, 120000, 1);
-  progress.saveSeries('9', episodes, 1);
+  progress.saveSeries({ id: '9' }, episodes);
   const first = progress.stoppedAt('series', '9');
   assert.deepEqual([first.season, first.number, first.position, first.fraction], [1, 1, 60000, 0.5]);
   progress.save('episode:a', 120000, 120000, 2);
-  progress.saveSeries('9', episodes, 2);
+  progress.saveSeries({ id: '9' }, episodes);
   const next = progress.stoppedAt('series', '9');
   assert.deepEqual([next.season, next.number, next.position, next.done], [2, 1, 0, false]);
+});
+
+test('continue watching lists unfinished movies and series, newest first', () => {
+  const progress = setup();
+  const episodes = [{ id: 'a', season: 1, number: 1 }, { id: 'b', season: 1, number: 2 }];
+  progress.save('movie:1', 600000, 6000000, 1, { name: 'Film', logo: 'f.png', extension: 'mkv' });
+  progress.save('movie:2', 6000000, 6000000, 2, { name: 'Finished' });
+  progress.save('movie:3', 5000, 6000000, 3, { name: 'Just opened' });
+  progress.save('episode:a', 120000, 120000, 4);
+  progress.saveSeries({ id: '9', name: 'Show' }, episodes);
+  assert.deepEqual(progress.unfinished().map((item) => [item.type, item.id, item.name]), [['series', '9', 'Show'], ['movies', '1', 'Film']]);
+  assert.equal(progress.unfinished()[1].extension, 'mkv');
+  progress.save('episode:b', 120000, 120000, 5);
+  progress.saveSeries({ id: '9', name: 'Show' }, episodes);
+  assert.deepEqual(progress.unfinished().map((item) => item.id), ['1']);
+});
+
+test('a hidden video comes back when it is played again', () => {
+  const progress = setup();
+  const episodes = [{ id: 'a', season: 1, number: 1 }];
+  const film = { name: 'Film' };
+  progress.save('movie:1', 600000, 6000000, 1, film);
+  progress.save('episode:a', 60000, 120000, 1);
+  progress.saveSeries({ id: '9' }, episodes);
+  progress.hide('movies', '1');
+  progress.hide('series', '9');
+  progress.saveSeries({ id: '9' }, episodes);
+  assert.deepEqual(progress.unfinished(), []);
+  assert.equal(progress.resumeAt('movie:1'), 600000);
+  progress.save('movie:1', 700000, 6000000, 2, film);
+  progress.save('episode:a', 70000, 120000, 2);
+  progress.saveSeries({ id: '9' }, episodes);
+  assert.equal(progress.unfinished().length, 2);
 });

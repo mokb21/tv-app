@@ -104,3 +104,20 @@ test('the Samsung player moves to the saved position before it plays', () => {
   delete global.document;
   assert.deepEqual(calls.slice(-3), ['prepareAsync', 'seekTo', 'play']);
 });
+
+test('the Samsung player lists audio and subtitle tracks and uses the preview window', () => {
+  const calls = [];
+  const info = [{ index: 0, type: 'VIDEO', extra_info: '{}' }, { index: 1, type: 'AUDIO', extra_info: '{"language":"eng"}' }, { index: 2, type: 'TEXT', extra_info: '{"track_lang":""}' }, { index: 3, type: 'TEXT', extra_info: 'broken' }];
+  const avplay = new Proxy({}, { get: (_, name) => (...args) => { calls.push([name, ...args]); return name === 'getTotalTrackInfo' ? info : undefined; } });
+  global.document = { createElement: () => ({}) };
+  const backend = avplayBackend(avplay, { appendChild() {} });
+  delete global.document;
+  assert.deepEqual(backend.tracks(), [{ type: 'audio', index: 1, language: 'eng' }, { type: 'subtitle', index: 2, language: '' }, { type: 'subtitle', index: 3, language: '' }]);
+  backend.setWindow(10, 20, 500, 281);
+  backend.open('u', { onPlaying() {}, onFail: assert.fail, onBuffering() {}, onEnded() {}, onSubtitle() {} }, 0);
+  assert.deepEqual(calls.filter(([name]) => name === 'setDisplayRect').at(-1), ['setDisplayRect', 10, 20, 500, 281]);
+  backend.selectSubtitle(2);
+  assert.deepEqual(calls.slice(-2), [['setSilentSubtitle', false], ['setSelectTrack', 'TEXT', 2]]);
+  backend.selectSubtitle(null);
+  assert.deepEqual(calls.at(-1), ['setSilentSubtitle', true]);
+});

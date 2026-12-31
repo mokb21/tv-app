@@ -93,10 +93,10 @@
     }, IMAGE_DELAY_MS);
   }
 
-  function toast(text) {
+  function toast(text, duration) {
     $('toast').textContent = text;
     $('toast').classList.add('visible');
-    later('toast', function () { $('toast').classList.remove('visible'); }, TOAST_MS);
+    later('toast', function () { $('toast').classList.remove('visible'); }, duration || TOAST_MS);
   }
 
   function showClock(text, weather) {

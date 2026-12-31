@@ -8,6 +8,7 @@
     var type;
     var item;
     var info;
+    var from;
     var season = 0;
     var request = 0;
     var list = List.createList($('details-list'), VISIBLE_ROWS, renderRow);
@@ -27,6 +28,22 @@
         text: function () { return app.t(app.favourites[type].has(item) ? 'removeFavourite' : 'addFavourite'); },
         run: toggleFavourite
       };
+    }
+
+    function hideEntry() {
+      return {
+        icon: function () { return 'erase'; },
+        text: function () { return app.t('hideFromHome'); },
+        run: function () {
+          app.progress.hide(type, item.id);
+          Ui.toast(app.t('hiddenFromHome'));
+          showEntries();
+        }
+      };
+    }
+
+    function commonEntries() {
+      return app.progress.isUnfinished(type, item.id) ? [favouriteEntry(), hideEntry()] : [favouriteEntry()];
     }
 
     function toggleFavourite() {
@@ -50,7 +67,7 @@
           run: function () { playMovie(id, 0); }
         });
       }
-      return entries.concat(favouriteEntry());
+      return entries.concat(commonEntries());
     }
 
     function playMovie(id, startAt) {
@@ -103,17 +120,18 @@
       };
     }
 
-    function showSeason(index, selected) {
+    function showSeason(index, episode) {
       season = index;
       var group = info.seasons[season];
       $('details-heading').textContent = app.t('season', { number: group.number });
       $('details-seasons').textContent = info.seasons.length > 1 ? app.t('position', { index: season + 1, total: info.seasons.length }) : '';
       $('details-arrows').classList.toggle('visible', info.seasons.length > 1);
-      list.setItems([favouriteEntry()].concat(group.episodes.map(episodeEntry)), selected);
+      var common = commonEntries();
+      list.setItems(common.concat(group.episodes.map(episodeEntry)), common.length + episode);
     }
 
     function rememberSeries() {
-      if (type === 'series') app.progress.saveSeries(item.id, allEpisodes(), Date.now());
+      if (type === 'series') app.progress.saveSeries(item, allEpisodes());
     }
 
     function showEntries() {
@@ -128,7 +146,7 @@
       var next = episodes[app.progress.nextEpisode(episodes)];
       for (var i = 0; i < info.seasons.length; i++) {
         var position = info.seasons[i].episodes.indexOf(next);
-        if (position !== -1) return showSeason(i, position + 1);
+        if (position !== -1) return showSeason(i, position);
       }
     }
 
@@ -162,13 +180,14 @@
 
     function moveSeason(delta) {
       if (type !== 'series' || !info || !info.seasons[season + delta]) return;
-      showSeason(season + delta, 1);
+      showSeason(season + delta, 0);
     }
 
     return {
       show: function (options) {
         type = options.type;
         item = options.item;
+        from = options.from || 'browse';
         list.setActive(true);
         load();
       },
@@ -177,7 +196,7 @@
         key = app.mirrored(key);
         if (key === 'back') {
           request++;
-          return app.reveal('browse');
+          return app.reveal(from);
         }
         if (key === 'yellow') return toggleFavourite();
         if (key === 'ok') return list.size() ? list.current().run() : info ? null : load();

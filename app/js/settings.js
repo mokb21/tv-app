@@ -1,8 +1,9 @@
 (function () {
   'use strict';
 
-  var VISIBLE_ROWS = 8;
+  var VISIBLE_ROWS = 9;
   var TIMER_MINUTES = [0, 30, 60, 90, 120];
+  var SLEEP_MINUTES = [0, 15, 30, 60, 90, 120];
 
   Screens.settings = function (app) {
     var options = [
@@ -10,6 +11,15 @@
       { label: 'theme', value: function () { return app.t(app.isLight() ? 'themeLight' : 'themeDark'); }, run: app.switchTheme },
       { label: 'clock', value: app.clockText, run: app.switchClock },
       { label: 'weather', value: function () { return app.city ? app.city.name : app.t('off'); }, run: openWeather },
+      { label: 'preview', value: function () { return app.t(app.showsPreview() ? 'on' : 'off'); }, run: app.switchPreview },
+      {
+        label: 'sleepTimer',
+        value: function () { return app.sleep.minutes() ? app.t('minutesLeft', { count: app.sleep.minutesLeft(Date.now()) }) : app.t('off'); },
+        run: function () {
+          app.sleep.set(following(SLEEP_MINUTES, app.sleep.minutes()), Date.now());
+          list.render();
+        }
+      },
       { label: 'childLock', value: function () { return app.t(app.lock.asksAtStart() || app.lock.minutes() ? 'on' : 'off'); }, run: openLock },
       { label: 'subscription', value: subscriptionText, run: refreshSubscription },
       {
@@ -32,7 +42,7 @@
         label: 'timeLimit',
         value: function () { return app.lock.minutes() ? app.t('minutes', { count: app.lock.minutes() }) : app.t('off'); },
         run: function () {
-          app.lock.start(TIMER_MINUTES[(TIMER_MINUTES.indexOf(app.lock.minutes()) + 1) % TIMER_MINUTES.length]);
+          app.lock.start(following(TIMER_MINUTES, app.lock.minutes()));
           list.render();
         }
       },
@@ -48,6 +58,10 @@
       Ui.name(row, option.label ? app.t(option.label) : option.text);
       Ui.child(row, 'value', option.value()).dir = 'auto';
     });
+
+    function following(choices, current) {
+      return choices[(choices.indexOf(current) + 1) % choices.length];
+    }
 
     function subscriptionText() {
       var endsAt = app.subscription.endsAt;

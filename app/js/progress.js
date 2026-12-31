@@ -25,18 +25,60 @@
       storage.setItem(key, JSON.stringify(entries));
     }
 
+    function idOf(type, id) { return (type === 'series' ? 'series:' : 'movie:') + id; }
+
+    function describe(entry, item) {
+      entry.name = item.name;
+      entry.logo = item.logo;
+      entry.extension = item.extension;
+    }
+
     return {
-      save: function (id, position, duration, now) {
+      save: function (id, position, duration, now, item) {
         if (!duration) return;
         entries[id] = { position: Math.floor(position), duration: Math.floor(duration), at: now };
+        if (item) describe(entries[id], item);
         write();
       },
-      saveSeries: function (id, episodes, now) {
-        var self = this;
-        if (!episodes.some(function (episode) { return entries['episode:' + episode.id]; })) return;
-        var episode = episodes[self.nextEpisode(episodes)];
-        entries['series:' + id] = { episode: episode.id, season: episode.season, number: episode.number, at: now };
+      saveSeries: function (series, episodes) {
+        var watchedAt = episodes.reduce(function (latest, episode) {
+          var entry = entries['episode:' + episode.id];
+          return entry ? Math.max(latest, entry.at) : latest;
+        }, 0);
+        if (!watchedAt) return;
+        var episode = episodes[this.nextEpisode(episodes)];
+        var before = entries['series:' + series.id];
+        var entry = { episode: episode.id, season: episode.season, number: episode.number, at: watchedAt };
+        if (before && before.hidden && before.at === watchedAt) entry.hidden = true;
+        describe(entry, series);
+        entries['series:' + series.id] = entry;
         write();
+      },
+      describe: function (type, item) {
+        var entry = entries[idOf(type, item.id)];
+        if (!entry) return;
+        describe(entry, item);
+        write();
+      },
+      // Hidden until it is played again. The position is kept.
+      hide: function (type, id) {
+        entries[idOf(type, id)].hidden = true;
+        write();
+      },
+      isUnfinished: function (type, id) {
+        var entry = entries[idOf(type, id)];
+        var stopped = this.stoppedAt(type, id);
+        return !!entry && !entry.hidden && !!stopped && !stopped.done;
+      },
+      unfinished: function () {
+        var self = this;
+        return Object.keys(entries).map(function (key) {
+          var parts = key.split(':');
+          var entry = entries[key];
+          return { type: { movie: 'movies', series: 'series' }[parts[0]], id: parts[1], name: entry.name, logo: entry.logo || '', extension: entry.extension, at: entry.at };
+        }).filter(function (item) {
+          return item.type && self.isUnfinished(item.type, item.id);
+        }).sort(function (a, b) { return b.at - a.at; });
       },
       stoppedAt: function (type, id) {
         var series = type === 'series' ? entries['series:' + id] : null;

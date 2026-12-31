@@ -68,6 +68,14 @@
       categories.setActive(name === 'categories');
       items.setActive(name === 'items');
       focusStar(false);
+      updatePreview();
+    }
+
+    function hasPreview() { return type === 'live' && app.showsPreview(); }
+
+    function updatePreview() {
+      if (hasPreview() && column === 'items' && items.current()) app.preview.show(items.current());
+      else app.preview.clear();
     }
 
     function focusStar(focused) {
@@ -200,6 +208,11 @@
       Ui.loadImagesSoon();
     }
 
+    function moveInList(delta) {
+      moveItem(delta);
+      updatePreview();
+    }
+
     function toggleFavourite() {
       if (items.current()) app.toggleFavourite(type, items.current());
       items.render();
@@ -215,6 +228,7 @@
       if (!isList()) return app.open('details', { type: type, item: items.current() });
       app.open('watch', {
         live: true,
+        running: app.preview.release(items.current()),
         type: type,
         item: items.current,
         urls: function () { return app.client.channelUrls(items.current()); },
@@ -229,6 +243,7 @@
       Ui.cancel('category');
       request++;
       visit++;
+      app.preview.clear();
       app.open('home');
     }
 
@@ -251,10 +266,10 @@
       if (key === 'ok' && starFocused) return toggleFavourite();
       if (key === 'right') focusStar(true);
       if (key === 'left') starFocused ? focusStar(false) : leaveItems();
-      if (key === 'up') moveItem(-1);
-      if (key === 'down') moveItem(1);
-      if (key === 'channelUp') moveItem(-VISIBLE_ROWS);
-      if (key === 'channelDown') moveItem(VISIBLE_ROWS);
+      if (key === 'up') moveInList(-1);
+      if (key === 'down') moveInList(1);
+      if (key === 'channelUp') moveInList(-VISIBLE_ROWS);
+      if (key === 'channelDown') moveInList(VISIBLE_ROWS);
       if (key === 'ok') openItem();
     }
 
@@ -275,7 +290,7 @@
         items = isList() ? channels : grid;
         channels.setItems([]);
         grid.setItems([]);
-        $('browse').className = isList() ? 'as-list' : 'as-grid';
+        $('browse').className = (isList() ? 'as-list' : 'as-grid') + (hasPreview() ? ' with-preview' : '');
         $('browse-section').textContent = app.t(type);
         $('search-label').textContent = app.t(SEARCH_LABELS[type]);
         $('browse-ok').textContent = app.t(OK_LABELS[type]);
@@ -287,6 +302,11 @@
         categories.render();
         showPosition();
         Ui.loadImagesSoon();
+        updatePreview();
+      },
+      visibility: function (hidden) {
+        if (hidden) app.preview.stop();
+        else updatePreview();
       },
       reset: function () {
         cache = {};

@@ -39,6 +39,8 @@
       <div class="section-card card-series" data-section><span class="section-icon" data-icon="series"></span><h2 data-text="series"></h2><p data-text="seriesHelp"></p></div>
       <div class="section-card card-radio" data-section><span class="section-icon" data-icon="radio"></span><h2 data-text="radio"></h2><p data-text="radioHelp"></p></div>
     </div>
+    <div class="heading" id="continue-heading" data-text="continueWatching"></div>
+    <div id="continue" class="grid"></div>
     <footer>
       <span class="hint"><b class="key">OK</b><span data-text="open"></span></span>
       <span class="hint"><b class="key key-dots"><i></i><i></i><i></i><i></i></b><b class="key key-blue"></b><span data-text="search"></span></span>
@@ -74,7 +76,14 @@
     <div class="heading" id="item-heading"><span id="item-title" dir="auto"></span><span id="item-position"></span></div>
     <div class="column" id="categories"></div>
     <div class="column" id="channels"></div>
-    <div id="grid"></div>
+    <div id="grid" class="grid"></div>
+    <div id="preview">
+      <div id="preview-screen"><span class="logo" id="preview-logo"></span><div class="spinner"></div></div>
+      <div id="preview-name" dir="auto"></div>
+      <p id="preview-text"></p>
+      <div id="preview-guide"></div>
+      <span class="hint"><b class="key">OK</b><span data-text="fullScreen"></span></span>
+    </div>
     <div id="browse-message"><span class="message-star" data-icon="star"></span><p id="browse-text" dir="auto"></p></div>
     <div id="search-box" class="search-box"><label id="search-label" for="search-input"></label><input id="search-input" type="text" autocomplete="off" spellcheck="false" dir="auto"></div>
     <footer>
@@ -112,10 +121,13 @@
       <div class="banner-text">
         <div id="banner-name" dir="auto"></div>
         <div id="banner-subtitle" dir="auto"></div>
+        <div id="banner-guide"></div>
       </div>
       <div id="banner-hint" class="hint"><b class="key">OK</b><span id="banner-favourite-text"></span></div>
       <div class="clock" data-clock></div>
     </div>
+    <div id="subtitle" dir="auto"></div>
+    <div id="tracks"><h2 data-text="tracks"></h2><div class="column" id="track-list"></div></div>
     <div id="timeline">
       <div class="timeline-top">
         <span id="timeline-icon"></span>
@@ -134,6 +146,7 @@
         <span class="hint" id="skip-back"><b class="key key-icon" data-icon="left"></b><span id="skip-back-text" dir="auto"></span></span>
         <span class="hint"><b class="key">OK</b><span id="pause-text"></span></span>
         <span class="hint" id="skip-forward"><b class="key key-icon" data-icon="right"></b><span id="skip-forward-text" dir="auto"></span></span>
+        <span class="hint" id="tracks-hint"><b class="key key-icon" data-icon="updown"></b><span data-text="tracks"></span></span>
       </div>
     </div>
   </section>
@@ -148,11 +161,15 @@
   <script src="js/progress.js"></script>
   <script src="js/search.js"></script>
   <script src="js/lock.js"></script>
+  <script src="js/sleep.js"></script>
   <script src="js/clock.js"></script>
+  <script src="js/guide.js"></script>
   <script src="js/weather.js"></script>
   <script src="js/list.js"></script>
   <script src="js/player.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/stage.js"></script>
+  <script src="js/preview.js"></script>
   <script src="js/setup.js"></script>
   <script src="js/home.js"></script>
   <script src="js/settings.js"></script>
