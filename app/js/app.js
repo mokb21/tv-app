@@ -3,6 +3,7 @@
 
   var ACCOUNT_KEY = 'account';
   var LANGUAGE_KEY = 'language';
+  var THEME_KEY = 'theme';
   var CLOCK_MS = 5000;
   var EXIT_WINDOW_MS = 2500;
   var START_RETRIES = 4;
@@ -24,6 +25,7 @@
   var screens = {};
   var current = 'loading';
   var exitArmed = false;
+  var light = load(THEME_KEY) === 'light';
 
   var app = {
     t: i18n.t,
@@ -51,9 +53,26 @@
     toggleFavourite: function (type, item) {
       Ui.toast(i18n.t(app.favourites[type].toggle(item) ? 'addedFavourite' : 'removedFavourite'));
     },
+    showStoppedAt: function (element, type, item) {
+      var stopped = app.progress.stoppedAt(type, item.id);
+      element.textContent = '';
+      element.classList.toggle('visible', !!stopped);
+      if (!stopped) return;
+      var time = stopped.done ? i18n.t('watched') : stopped.position ? Progress.formatTime(stopped.position) : '';
+      var episode = stopped.season ? i18n.t('episodeShort', { season: stopped.season, number: stopped.number }) : '';
+      Ui.child(element, 'stopped-text', [episode, time].filter(Boolean).join(' · '));
+      Ui.child(Ui.child(element, 'stopped-track'), 'stopped-fill').style.width = Math.round(stopped.fraction * 100) + '%';
+    },
     switchLanguage: function () {
       save(LANGUAGE_KEY, i18n.toggle());
       applyLanguage();
+    },
+    isLight: function () { return light; },
+    switchTheme: function () {
+      light = !light;
+      save(THEME_KEY, light ? 'light' : 'dark');
+      applyTheme();
+      screens.settings.translate();
     },
     connect: connect,
     confirmExit: function () {
@@ -78,6 +97,10 @@
   function reveal(name) {
     current = name;
     document.body.className = 'screen-' + name;
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
   }
 
   function applyLanguage() {
@@ -137,6 +160,7 @@
     });
   }
 
+  applyTheme();
   Object.keys(Screens).forEach(function (name) { screens[name] = Screens[name](app); });
   Ui.each('[data-icon]', function (element) { element.innerHTML = Ui.icon(element.getAttribute('data-icon')); });
   applyLanguage();

@@ -43,6 +43,7 @@
     function renderTile(tile, item) {
       var poster = Ui.child(tile, 'poster');
       Ui.image(poster, item.logo, item.name);
+      app.showStoppedAt(Ui.child(tile, 'stopped'), type, item);
       if (favourites().has(item)) Ui.child(tile, 'tile-star is-favourite').innerHTML = Ui.icon('star');
       Ui.name(tile, item.name);
     }

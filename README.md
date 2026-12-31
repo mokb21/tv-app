@@ -1,7 +1,7 @@
 # Live TV
 
-A small player for Samsung TVs (2017 and later) with channels, movies and series. It signs in to an Xtream-type IPTV account.
-The app is in English and Arabic; it starts in the TV's language, and Settings has a switch.
+A small player for Samsung TVs (2018 and later) with channels, movies and series. It signs in to an Xtream-type IPTV account.
+The app is in English and Arabic; it starts in the TV's language, and Settings has a switch. Settings also has a dark and a light theme.
 
 ## Try it on the Mac
 

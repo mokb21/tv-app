@@ -18,6 +18,7 @@
     var duration = 0;
     var seekTarget = null;
     var seekPresses = 0;
+    var seekDirection = 0;
     var ticks = 0;
     var ticker = null;
 
@@ -51,7 +52,9 @@
     }
 
     function saveProgress() {
-      if (!source.live && position) app.progress.save(source.progressId, position, duration, Date.now());
+      if (source.live || !position || !duration) return;
+      app.progress.save(source.progressId, position, duration, Date.now());
+      if (source.saved) source.saved();
     }
 
     function tick() {
@@ -69,6 +72,25 @@
       $('timeline-position').textContent = Progress.formatTime(shown);
       $('timeline-duration').textContent = duration ? Progress.formatTime(duration) : '';
       $('timeline-icon').innerHTML = Ui.icon(paused ? 'pause' : 'play');
+      showSkipHints();
+    }
+
+    function skipSeconds() {
+      return seekPresses > 15 ? 60 : seekPresses > 5 ? 30 : 10;
+    }
+
+    function showSkipHints() {
+      $('skip-back-text').textContent = app.t('skipBack', { seconds: skipSeconds() });
+      $('skip-forward-text').textContent = app.t('skipForward', { seconds: skipSeconds() });
+      $('pause-text').textContent = app.t(paused ? 'play' : 'pause');
+      $('skip-back').classList.toggle('pressed', seekDirection < 0);
+      $('skip-forward').classList.toggle('pressed', seekDirection > 0);
+    }
+
+    function endSeek() {
+      seekTarget = null;
+      seekPresses = 0;
+      seekDirection = 0;
     }
 
     function showBar(canToggle) {
@@ -126,23 +148,22 @@
     function seek(direction) {
       if (!duration || (state !== 'playing' && seekTarget === null)) return showBar();
       seekPresses++;
-      var step = seekPresses > 15 ? 60000 : seekPresses > 5 ? 30000 : 10000;
+      seekDirection = direction;
       var from = seekTarget === null ? position : seekTarget;
-      seekTarget = Math.max(0, Math.min(duration - 5000, from + direction * step));
+      seekTarget = Math.max(0, Math.min(duration - 5000, from + direction * skipSeconds() * 1000));
       showBar();
       Ui.later('seek', function () {
         position = seekTarget;
-        seekTarget = null;
-        seekPresses = 0;
+        endSeek();
         player.seek(position);
+        showTimeline();
       }, SEEK_DELAY_MS);
     }
 
     function stop() {
       Ui.cancel('zap');
       Ui.cancel('seek');
-      seekTarget = null;
-      seekPresses = 0;
+      endSeek();
       saveProgress();
       player.stop();
     }

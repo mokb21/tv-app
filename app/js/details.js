@@ -92,6 +92,7 @@
       return {
         progressId: id,
         startAt: app.progress.resumeAt(id),
+        saved: rememberSeries,
         urls: function () { return app.client.episodeUrls(episode); },
         subtitle: function () { return app.t('season', { number: episode.season }) + '  ·  ' + episodeText(episode); },
         next: function () {
@@ -111,7 +112,13 @@
       list.setItems([favouriteEntry()].concat(group.episodes.map(episodeEntry)), selected);
     }
 
+    function rememberSeries() {
+      if (type === 'series') app.progress.saveSeries(item.id, allEpisodes(), Date.now());
+    }
+
     function showEntries() {
+      rememberSeries();
+      app.showStoppedAt($('details-stopped'), type, item);
       if (type === 'movies') return list.setItems(movieEntries());
       if (!info.seasons.length) {
         $('details-heading').textContent = app.t('noEpisodes');
@@ -136,6 +143,7 @@
     function load() {
       var current = ++request;
       info = null;
+      app.showStoppedAt($('details-stopped'), type, item);
       showInfo({ image: item.logo, facts: [], plot: '' });
       $('details-heading').textContent = app.t('loading');
       $('details-seasons').textContent = '';

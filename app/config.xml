@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://local.tvapp/LiveTV" version="1.4.0" viewmodes="maximized">
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://local.tvapp/LiveTV" version="1.5.0" viewmodes="maximized">
     <access origin="*" subdomains="true"/>
-    <tizen:application id="LiveTvMK01.LiveTV" package="LiveTvMK01" required_version="3.0"/>
+    <tizen:application id="LiveTvMK01.LiveTV" package="LiveTvMK01" required_version="4.0"/>
     <content src="index.html"/>
     <feature name="http://tizen.org/feature/screen.size.normal.1080.1080"/>
     <icon src="icon.png"/>

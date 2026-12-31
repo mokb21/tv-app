@@ -6,6 +6,7 @@
   Screens.settings = function (app) {
     var options = [
       { label: 'language', value: function () { return app.t('languageName'); }, run: app.switchLanguage },
+      { label: 'theme', value: function () { return app.t(app.isLight() ? 'themeLight' : 'themeDark'); }, run: app.switchTheme },
       {
         label: 'changeAccount',
         value: function () { return app.account.username; },
