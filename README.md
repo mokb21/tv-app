@@ -6,7 +6,8 @@ A small live TV player for Samsung TVs (2017 and later). It signs in to an Xtrea
 
 - [ ] Run `npm start` (needs ffmpeg the first time, to make a test video)
 - [ ] Open http://localhost:5599 and sign in with server `localhost:5599`, username `demo`, password `demo`
-- [ ] Use the arrow keys, Enter (OK), Escape (Back), Page Up / Page Down (Channel + / −)
+- [ ] Use the arrow keys, Enter (OK), Escape (Back), Page Up / Page Down (Channel + / −), Y (yellow button)
+- [ ] In the list, Right moves to a channel's star. While watching, Enter or Left opens the bar with the star
 
 `npm test` runs the unit tests.
 
@@ -23,6 +24,9 @@ packed into the app, so do not share a `.wgt` built with it.
 - [ ] Open the `app` folder in VS Code; in the Tizen side bar open **Device Manager** and connect to the TV's IP address
 - [ ] Open **Certificate Manager**, create a **Samsung** certificate for the TV's DUID and sign in with a Samsung account
 - [ ] Choose **Run Project**
+
+After that, `npm run tv -- <TV IP address>` builds, signs and updates the app (certificate profile `tvapp`, or set `PROFILE`).
+It keeps the login and favourites. **Run Project** and `tz install` remove the app first, which deletes them.
 
 Keep the certificate: updates to the installed app must be signed with the same one.
 

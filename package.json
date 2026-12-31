@@ -1,9 +1,10 @@
 {
   "name": "tv-app",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.2.1",
   "scripts": {
     "start": "node dev/server.mjs",
+    "tv": "dev/install-tv.sh",
     "test": "node --test test/*.test.js"
   }
 }
